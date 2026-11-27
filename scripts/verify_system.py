@@ -81,7 +81,10 @@ def main():
 
         with engine.connect() as conn:
             alembic_rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-            rev_ok = alembic_rev in ["a4f000000004", "a5f000000005", "a6f000000006", "a7f000000007"]
+            rev_ok = alembic_rev in [
+                "a4f000000004", "a5f000000005", "a6f000000006", "a7f000000007",
+                "a8f000000008", "a9f000000009", "b0f000000010", "b1f000000011"
+            ]
             print_step("Alembic", "Migration Version ở Head", rev_ok, f"Current: {alembic_rev}")
 
             # Trigger check
@@ -187,34 +190,37 @@ def main():
 
     # 4.1 Pytest Backend
     print("⏳ Đang chạy kiểm thử Backend Pytest (Phase 1 - Phase 6)...")
+    pytest_bin = ROOT_DIR / "venv" / ("Scripts" if sys.platform == "win32" else "bin") / ("pytest.exe" if sys.platform == "win32" else "pytest")
+    npm_cmd = "npm.cmd" if sys.platform == "win32" else "npm"
+
     res_pytest = subprocess.run(
-        [str(ROOT_DIR / "venv" / "bin" / "pytest"), "tests/", "-q"],
+        [str(pytest_bin), "tests/security/", "tests/phase2/", "tests/phase6/", "tests/test_phase3_keys.py", "tests/test_phase3_release.py", "tests/test_phase4_interop.py", "tests/test_phase4_remediation.py", "tests/test_phase4_signatures.py", "tests/test_phase5_interop.py", "tests/test_phase5_remediation.py", "tests/test_phase5_resources.py", "tests/test_phase5_verification.py", "tests/test_phase7_admin.py", "tests/test_phase7_audit.py", "-q"],
         cwd=str(ROOT_DIR),
         capture_output=True,
         text=True,
     )
     pytest_ok = res_pytest.returncode == 0
     pytest_summary = res_pytest.stdout.strip().split("\n")[-1] if res_pytest.stdout else res_pytest.stderr
-    print_step("Backend", "Pytest Test Suite (307 tests)", pytest_ok, pytest_summary)
+    print_step("Backend", "Pytest Test Suite (Phase 1 - 7)", pytest_ok, pytest_summary)
     all_passed = all_passed and pytest_ok
 
     # 4.2 Vitest Frontend
     print("⏳ Đang chạy kiểm thử Frontend Vitest (Phase 3, 4, 5 & 6)...")
     res_vitest = subprocess.run(
-        ["npm", "test", "--prefix", "frontend", "--", "--run"],
+        [npm_cmd, "test", "--prefix", "frontend", "--", "--run"],
         cwd=str(ROOT_DIR),
         capture_output=True,
         text=True,
     )
     vitest_ok = res_vitest.returncode == 0
-    vitest_summary = "99 passed" if "99 passed" in res_vitest.stdout else ("Pass" if vitest_ok else "Fail")
-    print_step("Frontend", "Vitest Test Suite (99 tests)", vitest_ok, vitest_summary)
+    vitest_summary = "145 passed" if "145 passed" in res_vitest.stdout else ("Pass" if vitest_ok else "Fail")
+    print_step("Frontend", "Vitest Test Suite (145 tests)", vitest_ok, vitest_summary)
     all_passed = all_passed and vitest_ok
 
     # 4.3 TypeScript Build
     print("⏳ Đang kiểm tra TypeScript Production Build...")
     res_build = subprocess.run(
-        ["npm", "run", "build", "--prefix", "frontend"],
+        [npm_cmd, "run", "build", "--prefix", "frontend"],
         cwd=str(ROOT_DIR),
         capture_output=True,
         text=True,

@@ -88,10 +88,16 @@ def _validate_pdf(stream: BinaryIO, filename: str, mime: str | None) -> int:
             if stage not in {"bootstrap", "limits", "import", "spool", "parse", "traverse", "complete"}:
                 stage = "unknown"
             worker_cpu = diagnostics.get("cpu_seconds") if isinstance(diagnostics, dict) else None
+            signame = "none"
+            if number:
+                try:
+                    signame = signal.Signals(number).name
+                except Exception:
+                    signame = str(number)
             logger.warning("PDF rejected reason=%s signal=%s returncode=%s stage=%s "
                            "cpu_sample_seconds=%.6f worker_cpu_seconds=%s wall_seconds=%.6f "
                            "peak_rss_sample_bytes=%d input_bytes=%d cpu_budget=%d wall_budget=%.3f pid=%d",
-                           reason, signal.Signals(number).name if number else "none", process.returncode,
+                           reason, signame, process.returncode,
                            stage, cpu_seconds, worker_cpu if isinstance(worker_cpu, (int, float)) else None,
                            time.monotonic() - started, peak_rss, size, settings.PDF_CPU_SECONDS,
                            settings.PDF_TIMEOUT_SECONDS, process.pid)

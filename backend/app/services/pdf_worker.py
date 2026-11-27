@@ -1,6 +1,9 @@
 """Untrusted parser process: stdin binary, stdout bounded status, never rewrite PDF."""
 import sys
-import resource
+try:
+    import resource
+except ImportError:
+    resource = None
 import signal
 import json
 import os
@@ -11,12 +14,18 @@ _STAGE = "bootstrap"
 _STARTED = time.monotonic()
 
 def status(ok, reason="complete", signum=None):
-    usage = resource.getrusage(resource.RUSAGE_SELF)
+    if resource:
+        usage = resource.getrusage(resource.RUSAGE_SELF)
+        cpu_sec = round(usage.ru_utime + usage.ru_stime, 6)
+        cpu_lim = list(resource.getrlimit(resource.RLIMIT_CPU))
+    else:
+        cpu_sec = round(time.process_time(), 6)
+        cpu_lim = [0, 0]
     return {"ok": ok, "diagnostics": {
         "stage": _STAGE, "reason": reason, "signal": signum,
-        "cpu_seconds": round(usage.ru_utime + usage.ru_stime, 6),
+        "cpu_seconds": cpu_sec,
         "wall_seconds": round(time.monotonic() - _STARTED, 6),
-        "cpu_limit": list(resource.getrlimit(resource.RLIMIT_CPU)),
+        "cpu_limit": cpu_lim,
     }}
 
 def terminate(signum, frame):
@@ -25,19 +34,23 @@ def terminate(signum, frame):
     signal.signal(signum, signal.SIG_DFL)
     os.kill(os.getpid(), signum)
 
-signal.signal(signal.SIGXCPU, terminate)
-signal.signal(signal.SIGALRM, terminate)
+if hasattr(signal, "SIGXCPU"):
+    signal.signal(signal.SIGXCPU, terminate)
+if hasattr(signal, "SIGALRM"):
+    signal.signal(signal.SIGALRM, terminate)
 
 def main():
     global _STAGE
     _STAGE = "limits"
     timeout, memory, max_objects, max_depth = map(int, sys.argv[1:])
-    resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout + 1))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (128 * 1024 * 1024, 128 * 1024 * 1024))
-    # RLIMIT_AS is not a reliable RSS limit on macOS. Parent monitors actual RSS.
-    if sys.platform != 'darwin':
-        resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
-    signal.alarm(timeout + 1)
+    if resource:
+        resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout + 1))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (128 * 1024 * 1024, 128 * 1024 * 1024))
+        # RLIMIT_AS is not a reliable RSS limit on macOS. Parent monitors actual RSS.
+        if sys.platform != 'darwin':
+            resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+    if hasattr(signal, "alarm"):
+        signal.alarm(timeout + 1)
     _STAGE = "import"
     from pypdf import PdfReader
     from pypdf.generic import DictionaryObject, ArrayObject, IndirectObject, NameObject

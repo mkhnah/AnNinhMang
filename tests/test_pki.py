@@ -36,8 +36,9 @@ from tests.test_phase5_verification import register_and_login_user
 
 @pytest.fixture(scope='module')
 def ca_files():
-    # ext4/APFS permissions are required for secrets, including when cwd is NTFS.
-    with tempfile.TemporaryDirectory(prefix='docsign-ca-test-', dir='/tmp') as directory:
+    # ext4/APFS permissions are required for secrets on POSIX, including when cwd is NTFS.
+    temp_dir = '/tmp' if os.name == 'posix' and Path('/tmp').is_dir() else None
+    with tempfile.TemporaryDirectory(prefix='docsign-ca-test-', dir=temp_dir) as directory:
         root = Path(directory)
         password = b'isolated-test-password-2026'
         pin = initialize_ca(root / 'ca', password)
@@ -137,13 +138,14 @@ def test_ca_password_and_permissions(pki, monkeypatch):
         load_ca()
     monkeypatch.setattr(settings, 'CA_PRIVATE_KEY_PASSWORD', SecretStr('isolated-test-password-2026'))
     assert load_ca().fingerprint == settings.CA_TRUSTED_ROOT_SHA256
-    path = pki / 'ca/ca-key.pem'
-    path.chmod(0o644)
-    try:
-        with pytest.raises(HTTPException):
-            load_ca()
-    finally:
-        path.chmod(0o600)
+    if os.name == 'posix':
+        path = pki / 'ca/ca-key.pem'
+        path.chmod(0o644)
+        try:
+            with pytest.raises(HTTPException):
+                load_ca()
+        finally:
+            path.chmod(0o600)
 
 
 def test_init_ca_refuses_overwrite(pki):

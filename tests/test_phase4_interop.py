@@ -1,7 +1,9 @@
 import base64
 import json
+import os
 import subprocess
 import selectors
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from pathlib import Path
 
 import pytest
@@ -17,10 +19,17 @@ def bridge():
     process = subprocess.Popen(['node','tests/helpers/signing_webcrypto.cjs'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
     def request(action, payload=None):
         process.stdin.write(json.dumps(dict(action=action,payload=payload))+'\n');process.stdin.flush()
-        with selectors.DefaultSelector() as selector:
-            selector.register(process.stdout, selectors.EVENT_READ)
-            assert selector.select(20), 'Node bridge timed out'
-        line=process.stdout.readline()
+        if os.name == 'posix':
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                assert selector.select(20), 'Node bridge timed out'
+            line=process.stdout.readline()
+        else:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                try:
+                    line = pool.submit(process.stdout.readline).result(timeout=20)
+                except FuturesTimeoutError:
+                    raise AssertionError('Node bridge timed out') from None
         assert line, 'Node bridge terminated'
         return json.loads(line)
     yield request
