@@ -1,5 +1,5 @@
 import { validateSignedManifest } from './manifestBinding';
-import { SignedManifest } from '../types/signature';
+import { SignedManifest, SignedManifestV3 } from '../types/signature';
 import { canonicalizeManifest } from './manifestCanonicalizer';
 import { arrayBufferToBase64, base64ToArrayBuffer, toCryptoBytes } from './spki';
 
@@ -78,6 +78,47 @@ export async function verifyManifestSignature(
                 name: 'RSA-PSS',
                 saltLength: 32,
             },
+            publicKey,
+            toCryptoBytes(signatureBytes),
+            toCryptoBytes(canonicalBytes)
+        );
+    } catch {
+        return false;
+    }
+}
+
+export async function signWorkflowManifest(
+    manifest: SignedManifestV3,
+    privateKey: CryptoKey
+): Promise<string> {
+    if (!manifest || manifest.manifest_version !== 3 || manifest.signing_context !== 'DOCSIGN_WORKFLOW_SIGNATURE_V3') {
+        throw new Error('Workflow manifest v3 không hợp lệ.');
+    }
+    if (manifest.algorithm !== 'RSA-PSS-3072') {
+        throw new Error(`Thuật toán '${manifest.algorithm}' không được hỗ trợ.`);
+    }
+    if (privateKey.type !== 'private') {
+        throw new Error('Khóa cung cấp không phải là Private Key.');
+    }
+    const canonicalBytes = canonicalizeManifest(manifest as unknown as Record<string, unknown>);
+    const signatureBuffer = await window.crypto.subtle.sign(
+        { name: 'RSA-PSS', saltLength: 32 },
+        privateKey,
+        toCryptoBytes(canonicalBytes)
+    );
+    return arrayBufferToBase64(new Uint8Array(signatureBuffer));
+}
+
+export async function verifyWorkflowManifestSignature(
+    manifest: SignedManifestV3,
+    signatureB64: string,
+    publicKey: CryptoKey
+): Promise<boolean> {
+    const canonicalBytes = canonicalizeManifest(manifest as unknown as Record<string, unknown>);
+    const signatureBytes = base64ToArrayBuffer(signatureB64);
+    try {
+        return await window.crypto.subtle.verify(
+            { name: 'RSA-PSS', saltLength: 32 },
             publicKey,
             toCryptoBytes(signatureBytes),
             toCryptoBytes(canonicalBytes)

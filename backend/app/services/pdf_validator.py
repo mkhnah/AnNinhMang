@@ -61,16 +61,39 @@ def _validate_pdf(stream: BinaryIO, filename: str, mime: str | None) -> int:
     try:
         while process.poll() is None:
             try:
-                rss = monitor.memory_info().rss
+                procs = [monitor]
+                try:
+                    procs.extend(monitor.children(recursive=True))
+                except psutil.NoSuchProcess:
+                    pass
+                rss = 0
+                cpu_total = 0.0
+                for proc in procs:
+                    try:
+                        rss += proc.memory_info().rss
+                        ct = proc.cpu_times()
+                        cpu_total += ct.user + ct.system
+                    except psutil.NoSuchProcess:
+                        continue
                 peak_rss = max(peak_rss, rss)
-                cpu = monitor.cpu_times()
-                cpu_seconds = cpu.user + cpu.system
+                cpu_seconds = max(cpu_seconds, cpu_total)
                 over_memory = rss > settings.PDF_MEMORY_MB * 1024 * 1024
+                over_cpu = os.name != "posix" and cpu_seconds > settings.PDF_CPU_SECONDS
             except psutil.NoSuchProcess:
                 break
-            if time.monotonic() > deadline or over_memory:
+            if time.monotonic() > deadline or over_memory or over_cpu:
                 rejected = True
-                reason = "rss_limit" if over_memory else "wall_timeout"
+                if over_memory:
+                    reason = "rss_limit"
+                elif over_cpu:
+                    reason = "cpu_limit"
+                else:
+                    reason = "wall_timeout"
+                for child in monitor.children(recursive=True):
+                    try:
+                        child.kill()
+                    except psutil.NoSuchProcess:
+                        pass
                 process.kill()
                 break
             time.sleep(0.01)

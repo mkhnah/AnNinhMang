@@ -1,10 +1,13 @@
 import { SharesPanel } from './SharesPanel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FileText, UploadCloud, Download, Copy, Check, Lock, ArrowLeft, ShieldCheck, PenTool, Eye } from 'lucide-react';
+import { FileText, UploadCloud, Download, Copy, Check, Lock, ArrowLeft, ShieldCheck, PenTool, Eye, Stamp } from 'lucide-react';
 import { documentsApi, Document, Version } from '../../api/documents';
+import { stampsApi, QrReservation } from '../../api/stamps';
 import { verifyApi } from '../../api/verify';
 import { SignModal } from './SignModal';
+import { VisualSignatureEditor } from '../../components/pdf/VisualSignatureEditor';
+import { useAuth } from '../../context/AuthContext';
 import { QRCodeModal } from '../../components/QRCodeModal';
 import { CreateShareModal } from './CreateShareModal';
 import { ShareLink } from '../../api/shares';
@@ -85,10 +88,13 @@ export function DocumentDetail() {
 
 function DocumentDetailContent() {
   const { id = '' } = useParams();
+  const { user } = useAuth();
   const [doc, setDoc] = useState<Document | null>(null), [versions, setVersions] = useState<Version[]>([]);
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [copied, setCopied] = useState(''), [busy, setBusy] = useState('');
   const [hasMore, setHasMore] = useState(false);
   const [signingVersion, setSigningVersion] = useState<Version | null>(null);
+  const [stampingVersion, setStampingVersion] = useState<Version | null>(null);
+  const [qrReservations, setQrReservations] = useState<QrReservation[]>([]);
   const [creatingShareVersion, setCreatingShareVersion] = useState<Version | null>(null);
   const [shareLink, setShareLink] = useState<ShareLink | null>(null);
   const [shareRefresh, setShareRefresh] = useState(0);
@@ -97,7 +103,17 @@ function DocumentDetailContent() {
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    try { const [document, history] = await Promise.all([documentsApi.detail(id), documentsApi.versions(id)]); setDoc(document); setVersions(history); setHasMore(history.length === 100); }
+    try {
+      const [document, history, reservations] = await Promise.all([
+        documentsApi.detail(id),
+        documentsApi.versions(id),
+        stampsApi.listQrReservations(id).catch(() => [] as QrReservation[]),
+      ]);
+      setDoc(document);
+      setVersions(history);
+      setQrReservations(reservations);
+      setHasMore(history.length === 100);
+    }
     catch (e) { setError(await errorMessage(e)); }
     finally { setLoading(false); }
   }, [id]);
@@ -148,6 +164,11 @@ function DocumentDetailContent() {
           <div className="hash-panel"><span>SHA-256</span><code>{version.file_sha256}</code><button aria-label={`Sao chép SHA-256 phiên bản ${version.version_no}`} disabled={busy === version.id} onClick={() => void action(version, 'copy')}>{copied === version.id ? <Check size={17} /> : <Copy size={17} />}</button></div>
           <div className="version-actions">
             <button disabled={busy === version.id} onClick={() => void action(version, 'download')}><Download size={16} /> Tải PDF</button>
+            {version.state !== 'SIGNED' && (
+              <button className="font-semibold text-sky-700 hover:text-sky-800" disabled={busy === version.id} onClick={() => setStampingVersion(version)}>
+                <Stamp size={16} /> Đóng dấu & QR
+              </button>
+            )}
             {version.state === 'DRAFT' && <button disabled={busy === version.id} onClick={() => void action(version, 'ready')}><Lock size={16} /> Khóa để chuẩn bị ký</button>}
             {version.state === 'READY_TO_SIGN' && <button className="font-semibold text-emerald-700 hover:text-emerald-800" disabled={busy === version.id} onClick={() => setSigningVersion(version)}><PenTool size={16} /> Ký số (Sign)</button>}
             {version.state === 'SIGNED' && (
@@ -161,6 +182,20 @@ function DocumentDetailContent() {
           </div>
         </li>)}</ol>{hasMore && <button className="document-more" onClick={() => void more()}>Xem phiên bản cũ hơn</button>}
       </section>
+
+      {stampingVersion && (
+        <VisualSignatureEditor
+          documentId={id}
+          versionId={stampingVersion.id}
+          documentTitle={doc.title}
+          defaultSignerName={user?.full_name || 'Người ký 1'}
+          onClose={() => setStampingVersion(null)}
+          onFinalized={() => {
+            setStampingVersion(null);
+            void load();
+          }}
+        />
+      )}
 
       {/* Sign Document Modal */}
       {signingVersion && (
@@ -223,6 +258,45 @@ function DocumentDetailContent() {
       )}
 
       <SharesPanel key={id} documentId={id} refresh={shareRefresh} />
+
+      {qrReservations.length > 0 && (
+        <section className="ui-card ui-card-body mt-6 space-y-3" aria-label="Mã QR nhúng trong PDF">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-slate-900">Mã QR nhúng trong PDF (QR Reservations)</h2>
+            <span className="text-xs text-slate-500">
+              Lưu ý: QR đã in vào PDF không thể ghi đè mà giữ nguyên SHA-256 cũ. Nếu thu hồi QR, hãy tạo phiên bản đóng dấu mới và ký lại để phát hành mã QR mới.
+            </span>
+          </div>
+          <ul className="space-y-2 text-xs">
+            {qrReservations.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div>
+                  <strong>{r.label || `QR ${r.id.slice(0, 8)}`}</strong>
+                  <span className="ml-2 px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-medium">{r.status}</span>
+                  {r.status === 'REVOKED' && (
+                    <p className="text-rose-700 mt-1">
+                      Mã QR in trên bản PDF tương ứng đã bị vô hiệu hóa vĩnh viễn. Dùng &quot;Đóng dấu &amp; QR&quot; trên phiên bản gốc để phát hành bản PDF mới với mã QR mới.
+                    </p>
+                  )}
+                </div>
+                {r.status !== 'REVOKED' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm('Thu hồi mã QR này? Mã QR in trong PDF cũ sẽ ngừng hoạt động vĩnh viễn.')) {
+                        void stampsApi.revokeQrReservation(r.id).then(load);
+                      }
+                    }}
+                    className="ui-button text-xs text-rose-700"
+                  >
+                    Thu hồi QR
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>}
   </div>;
 }

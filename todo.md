@@ -585,3 +585,14 @@ gantt
 - [ ] **QR Privacy**: Trang xác minh qua mã QR chỉ hiển thị thông tin kiểm chứng, không có nút tải trộm file PDF riêng tư.
 - [ ] **Native Stability**: Hệ thống chạy Native mượt mà trên macOS, khởi động trong 2 giây, RAM chiếm < 200MB.
 - [ ] **Demo Video Backup**: Đã có sẵn 01 video quay lại toàn bộ 11 bước demo lưu trên máy phòng khi mất mạng/lỗi máy chiếu.
+
+---
+
+## 🔒 WINDOWS SECURITY, VISUAL STAMP, QR & MULTI-PARTY RELEASE GATE (27/11/2026)
+
+- [x] **TASK-WIN-01** `[Security]` Fix 5 Windows NTFS ACL / reparse junction / atomic write failures trong `backend/app/storage/local.py` (`tests/phase2/test_storage.py`: 18/18 PASS).
+- [x] **TASK-WIN-02** `[Security]` Fix Windows venv launcher child-tree CPU & RSS monitoring trong `backend/app/services/pdf_validator.py` (`test_real_cpu_budget_signal_is_logged_without_input`: PASS `cpu_limit`).
+- [x] **TASK-GATE-01** `[QA]` Full Backend Suite cô lập: **470 passed, 0 failed, 0 skipped** (`alembic check` clean `b2f000000012`).
+- [x] **TASK-GATE-02** `[QA]` Frontend TypeScript (`0 errors`), Vitest (**146/146 PASS** across 17 files), Vite production build (`PASS`) sau bản sửa `Workflows/index.tsx`.
+- [x] **TASK-GATE-03** `[E2E]` Real Chrome CDP E2E (`scripts/chrome_e2e_qa.mjs`): **PASS (`CHROME_E2E_SUCCESS`)** bao gồm Visual Editor đa trang xoay 90° & Unicode, QR `RESERVED (404)` → `ACTIVATED (200)`, Sequential/Parallel 2 profile tách biệt, Package v3 anti-tampering và 7 ảnh PNG tại `docs/qa/`.
+- [ ] **TASK-GATE-04** `[Mobile]` Quét mã QR trực tiếp bằng camera điện thoại thật qua Wi-Fi/LAN (**MOBILE_CAMERA_NOT_TESTED** — chỉ bật thủ công theo `docs/visual-multiparty-demo-guide.md`).

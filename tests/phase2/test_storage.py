@@ -19,7 +19,14 @@ def test_round_trip(storage, pdf):
         source.seek(0)
         assert sha256_stream(source) == hashlib.sha256(pdf).hexdigest()
     assert storage.exists(name)
-    assert (storage.root / name).stat().st_mode & 0o777 == 0o600
+    if os.name == 'posix':
+        assert (storage.root / name).stat().st_mode & 0o777 == 0o600
+    else:
+        import subprocess
+        acl = subprocess.run(['icacls', str(storage.root / name)], capture_output=True, text=True, check=True).stdout
+        username = os.environ.get('USERNAME', '')
+        assert username and username in acl
+        assert 'Everyone' not in acl and 'BUILTIN\\Users' not in acl
     restarted = LocalStorageService(storage.root)
     assert restarted.exists(name)
     storage.delete_file(name)
@@ -44,18 +51,44 @@ def test_symlink_directory_and_file(storage):
     first, other = key(), key()
     storage.save_file(other, io.BytesIO(b'original'))
     document, name = first.split('/')
-    (storage.root / document).symlink_to((storage.root / other).parent)
-    with pytest.raises(OSError): storage.save_file(first, io.BytesIO(b'bad'))
-    # Final component must not follow a symlink either.
-    target = key(); storage.save_file(target, io.BytesIO(b'x'))
-    (storage.root / target).unlink()
-    (storage.root / target).symlink_to(storage.root / other)
-    with pytest.raises(OSError): storage.get_file(target)
+    doc_dir = storage.root / document
+    other_parent = (storage.root / other).parent
+    if os.name == 'nt':
+        import _winapi
+        _winapi.CreateJunction(str(other_parent), str(doc_dir))
+        try:
+            with pytest.raises(OSError):
+                storage.save_file(first, io.BytesIO(b'bad'))
+        finally:
+            if doc_dir.exists():
+                os.rmdir(doc_dir)
+    else:
+        doc_dir.symlink_to(other_parent)
+        with pytest.raises(OSError):
+            storage.save_file(first, io.BytesIO(b'bad'))
+        # Final component must not follow a symlink either.
+        target = key(); storage.save_file(target, io.BytesIO(b'x'))
+        (storage.root / target).unlink()
+        (storage.root / target).symlink_to(storage.root / other)
+        with pytest.raises(OSError):
+            storage.get_file(target)
 
 
 def test_symlink_root(storage):
-    link = storage.root / 'escape'; link.symlink_to(storage.root, target_is_directory=True)
-    with pytest.raises(ValueError): LocalStorageService(link)
+    link = storage.root / 'escape'
+    if os.name == 'nt':
+        import _winapi
+        _winapi.CreateJunction(str(storage.root), str(link))
+        try:
+            with pytest.raises(ValueError):
+                LocalStorageService(link)
+        finally:
+            if link.exists():
+                os.rmdir(link)
+    else:
+        link.symlink_to(storage.root, target_is_directory=True)
+        with pytest.raises(ValueError):
+            LocalStorageService(link)
 
 
 def test_missing(storage):

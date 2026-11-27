@@ -16,6 +16,16 @@ export interface SignedManifestV2 extends Omit<SignedManifestV1, 'manifest_versi
     signer_user_id: string;
     certificate_sha256: string;
 }
+export interface SignedManifestV3 extends Omit<SignedManifestV1, 'manifest_version' | 'signing_context'> {
+    manifest_version: 3;
+    signing_context: 'DOCSIGN_WORKFLOW_SIGNATURE_V3';
+    signer_user_id: string;
+    workflow_id: string;
+    participant_id: string;
+    signing_step_id: number;
+    workflow_policy_sha256?: string | null;
+    certificate_sha256?: string | null;
+}
 export type SignedManifest = SignedManifestV1 | SignedManifestV2;
 
 export interface PrepareSignResponse {

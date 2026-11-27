@@ -10,6 +10,9 @@ from backend.app.models.share import ShareToken
 from backend.app.models.audit import AuditLog, AuditChainState
 from backend.app.models.certificate import (CertificateAuthority, Certificate, IdentityReview,
     SignatureCertificateBinding, CertificateChallenge, CertificateOperation)
+from backend.app.models.visual_stamp import QrReservation
+from backend.app.models.workflow import (SigningWorkflow, WorkflowParticipant,
+    WorkflowSigningSession, SignatureAttestation)
 
 __all__ = [
     "UserRole", "UserStatus", "KeyStatus",
@@ -20,5 +23,7 @@ __all__ = [
     "SignatureTimestamp",
     "VerificationEvent", "ShareToken", "AuditLog", "AuditChainState",
     "CertificateAuthority", "Certificate", "IdentityReview", "SignatureCertificateBinding",
-    "CertificateChallenge", "CertificateOperation"
+    "CertificateChallenge", "CertificateOperation",
+    "QrReservation",
+    "SigningWorkflow", "WorkflowParticipant", "WorkflowSigningSession", "SignatureAttestation",
 ]

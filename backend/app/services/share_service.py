@@ -266,8 +266,61 @@ def verify_share(
         select(DocumentVersion).join(Document).where(DocumentVersion.id == share.version_id)
     )
     signature = db.scalar(select(Signature).where(Signature.version_id == share.version_id))
-    if version is None or signature is None or version.state != VersionState.SIGNED:
+    if version is None:
         raise HTTPException(404, "Liên kết không tồn tại")
+
+    if signature is None or version.state != VersionState.SIGNED:
+        from backend.app.models.workflow import SigningWorkflow
+        from backend.app.services.workflow_service import verify_workflow_signatures
+        wf = db.scalar(
+            select(SigningWorkflow).where(
+                SigningWorkflow.document_version_id == share.version_id,
+                SigningWorkflow.status == "COMPLETED",
+            )
+        )
+        if wf is None:
+            raise HTTPException(404, "Liên kết không tồn tại")
+        wf_res = verify_workflow_signatures(db, wf.id, None, storage)
+        recheck = db.execute(
+            select(ShareToken.revoked_at, ShareToken.expires_at).where(ShareToken.id == share.id)
+        ).first()
+        if recheck is None or recheck[0] is not None:
+            raise HTTPException(404, "Liên kết không tồn tại")
+        if _utc(recheck[1]) <= datetime.now(timezone.utc):
+            raise HTTPException(410, "Liên kết đã hết hạn")
+        all_ok = wf_res.overall_status == "ALL_VALID"
+        first_fp = wf_res.signers[0].key_fingerprint if wf_res.signers else ""
+        has_tsa = any(s.tsa_status == "VALID_INTERNAL_TSA" for s in wf_res.signers)
+        has_pki = any(s.certificate_trust == "INTERNAL_CA_TRUSTED" for s in wf_res.signers)
+        public_dims = PublicVerificationDimensions(
+            cryptographic_validity="VALID" if all_ok else "INVALID",
+            document_integrity="UNCHANGED" if wf_res.overall_status != "INTEGRITY_COMPROMISED" else "TAMPERED",
+            key_ownership="VERIFIED_POP" if all_ok else "UNVERIFIED",
+            certificate_trust="TRUSTED_CA" if has_pki else "SELF_SIGNED_ONLY",
+            key_revocation_status="REVOKED" if any(s.revocation_status == "REVOKED" for s in wf_res.signers) else "ACTIVE",
+            declared_timestamp=wf_res.signers[-1].declared_timestamp if wf_res.signers else None,
+            verification_time=datetime.now(timezone.utc),
+            timestamp_trust_level="TRUSTED_TSA" if has_tsa else "DECLARED",
+            trusted_timestamp=wf_res.signers[-1].tsa_time if has_tsa and wf_res.signers else None,
+            timestamp_status="VALID" if has_tsa else "UNAVAILABLE",
+            timestamp_scope="DOCSIGN_PRIVATE_TSA" if has_tsa else None,
+        )
+        public_summary = PublicVerificationSummary(
+            summary_status="VERIFIED" if all_ok else "UNVERIFIABLE",
+            evidence_consistency="CONSISTENT" if all_ok else "INCONSISTENT",
+            results=public_dims,
+            warnings=[f"Quy trình đa chữ ký: {wf_res.signed_count}/{wf_res.total_participants} người đã ký."],
+            warning_codes=[],
+        )
+        return PublicShareVerificationResponse(
+            title=version.document.title,
+            version_no=version.version_no,
+            original_filename=version.original_filename,
+            expires_at=_utc(recheck[1]),
+            verified_at=datetime.now(timezone.utc),
+            signer_fingerprint=first_fp,
+            results=public_summary,
+        )
 
     # 3. Execute Verification Engine
     result = VerificationService.verify_shared(db, version, signature, storage)

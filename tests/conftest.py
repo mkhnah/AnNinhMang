@@ -31,6 +31,27 @@ test_engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
 
+@pytest.fixture(autouse=True)
+def _isolate_feature_flags():
+    """Snapshot and restore mutable settings flags across every test for order independence."""
+    keys = (
+        "PKI_ENABLED", "TSA_ENABLED",
+        "CA_PRIVATE_KEY_PATH", "CA_PRIVATE_KEY_PASSWORD_FILE", "CA_PRIVATE_KEY_PASSWORD",
+        "CA_CERTIFICATE_PATH", "CA_TRUSTED_ROOT_SHA256", "CA_ADDITIONAL_TRUSTED_ROOT_SHA256",
+        "TSA_OPENSSL_BINARY", "TSA_CERTIFICATE_PATH", "TSA_PRIVATE_KEY_PATH",
+        "TSA_PRIVATE_KEY_PASSWORD_FILE", "TSA_CA_CERTIFICATE_PATH",
+        "TSA_ROOT_SHA256", "TSA_SIGNER_SHA256",
+    )
+    saved = {k: getattr(settings, k) for k in keys}
+    settings.PKI_ENABLED = False
+    settings.TSA_ENABLED = False
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            setattr(settings, k, v)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
     """Creates tables before tests and drops them when session finishes."""

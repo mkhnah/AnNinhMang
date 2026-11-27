@@ -1,6 +1,7 @@
 import base64
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import secrets
 import tempfile
@@ -22,7 +23,8 @@ from tests.test_phase5_verification import create_and_sign_document
 
 @pytest.fixture
 def tsa(pki, monkeypatch):
-    with tempfile.TemporaryDirectory(prefix='docsign-tsa-test-', dir='/tmp') as folder:
+    temp_dir = '/tmp' if os.name == 'posix' and Path('/tmp').is_dir() else None
+    with tempfile.TemporaryDirectory(prefix='docsign-tsa-test-', dir=temp_dir) as folder:
         values = initialize_tsa(Path(folder)/'tsa')
         for name,value in values.items():
             monkeypatch.setattr(settings,name,value=='true' if name=='TSA_ENABLED' else value)

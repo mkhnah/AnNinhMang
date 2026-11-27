@@ -76,7 +76,26 @@ class SignedManifestV2(SignedManifest):
     certificate_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
-Manifest = SignedManifest | SignedManifestV2
+class SignedManifestV3(SignedManifest):
+    """Multi-Party Workflow Manifest bound to workflow, participant, step, policy hash, and optional certificate."""
+    manifest_version: Literal[3]
+    signing_context: Literal["DOCSIGN_WORKFLOW_SIGNATURE_V3"]
+    signer_user_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,36}$")
+    workflow_id: str = Field(..., description="UUID of SigningWorkflow")
+    participant_id: str = Field(..., description="UUID of WorkflowParticipant")
+    signing_step_id: int = Field(..., ge=1, le=100)
+    workflow_policy_sha256: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
+    certificate_sha256: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
+
+    @field_validator("workflow_id", "participant_id")
+    @classmethod
+    def validate_wf_uuids(cls, v: str) -> str:
+        if not UUID_REGEX.match(v):
+            raise ValueError("Must be a valid UUID format")
+        return v
+
+
+Manifest = SignedManifest | SignedManifestV2 | SignedManifestV3
 
 
 def parse_manifest(value):

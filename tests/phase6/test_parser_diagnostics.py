@@ -28,9 +28,14 @@ def test_real_cpu_budget_signal_is_logged_without_input(tmp_path, monkeypatch, c
             with pytest.raises(HTTPException) as error:
                 pdf_validator.validate_pdf(stream, 'synthetic.pdf', None)
         assert error.value.status_code == 400
-    assert 'signal=SIGXCPU' in caplog.text
-    assert 'stage=import' in caplog.text
+    import os
+    if os.name == 'posix':
+        assert 'signal=SIGXCPU' in caplog.text
+        assert 'stage=import' in caplog.text
+        assert 'worker_cpu_seconds=None' not in caplog.text
+    else:
+        assert 'reason=cpu_limit' in caplog.text
+        assert 'cpu_sample_seconds=1.' in caplog.text
     assert 'cpu_budget=1' in caplog.text
-    assert 'worker_cpu_seconds=None' not in caplog.text
     assert '%PDF' not in caplog.text
     assert not pdf_validator.ACTIVE_PARSER_PIDS

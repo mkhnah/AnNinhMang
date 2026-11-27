@@ -96,9 +96,11 @@ def verify_timestamp(token_b64, signature_b64, db=None):
         path = Path(folder)
         (path / 'token.der').write_bytes(token)
         (path / 'root.pem').write_bytes(root)
+        (path / 'openssl.cnf').write_text('', encoding='utf-8')
+        env = {**os.environ, 'OPENSSL_CONF': str(path / 'openssl.cnf')}
         _run(['ts', '-verify', '-token_in', '-in', str(path / 'token.der'),
             '-digest', hashlib.sha256(signature).hexdigest(), '-CAfile', str(path / 'root.pem'),
-            '-attime', str(int(when.timestamp()))])
+            '-attime', str(int(when.timestamp()))], env=env)
     return {'time': when, 'authority': cert.subject.rfc4514_string(), 'fingerprint': fingerprint,
         'serial': str(info['serial_number'].native), 'scope': 'DOCSIGN_PRIVATE_TSA'}
 
@@ -120,29 +122,32 @@ def issue_timestamp(signature_b64, db=None):
                 descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(descriptor, 'wb') as stream:
                     stream.write(value)
-            # A random 159-bit serial avoids shared serial files and cross-worker races.
-            (path / 'serial').write_text(format(secrets.randbits(159) or 1, 'X'))
-            (path / 'request.der').write_bytes(_run(['ts','-query','-digest',hashlib.sha256(signature).hexdigest(),'-sha256','-cert']))
+            # A 40-hex-digit (20-byte, MSB < 0x80) serial satisfies OpenSSL's even-length hex requirement and avoids races.
+            (path / 'serial').write_text(format(secrets.randbits(159) or 1, '040X'))
             config = '\n'.join(['[tsa]', 'default_tsa = signer', '[signer]',
-                'serial = ' + str(path / 'serial'), 'signer_cert = ' + str(path / 'cert.pem'),
-                'certs = ' + str(path / 'root.pem'), 'signer_key = ' + str(path / 'key.pem'),
+                'serial = ' + (path / 'serial').as_posix(), 'signer_cert = ' + (path / 'cert.pem').as_posix(),
+                'certs = ' + (path / 'root.pem').as_posix(), 'signer_key = ' + (path / 'key.pem').as_posix(),
                 'signer_digest = sha256', 'default_policy = 1.3.6.1.4.1.55555.1.1',
                 'digests = sha256', 'ordering = no', 'tsa_name = yes',
                 'ess_cert_id_chain = no', 'ess_cert_id_alg = sha256'])
-            (path / 'tsa.cnf').write_text(config)
-            env = {**os.environ, 'DOCSIGN_TSA_PASSWORD':password}
+            (path / 'tsa.cnf').write_text(config, encoding='utf-8')
+            env = {**os.environ, 'DOCSIGN_TSA_PASSWORD': password, 'OPENSSL_CONF': str(path / 'tsa.cnf')}
+            (path / 'request.der').write_bytes(_run(['ts', '-query', '-digest', hashlib.sha256(signature).hexdigest(), '-sha256', '-cert'], env=env))
             response = _run(['ts','-reply','-config',str(path / 'tsa.cnf'),'-queryfile',str(path / 'request.der'),
                 '-passin','env:DOCSIGN_TSA_PASSWORD'], env=env)
             if len(response) > MAX_TOKEN_BYTES:
                 raise ValueError('TSA response too large')
-            parsed = tsp.TimeStampResp.load(response, strict=True)
+            parsed = tsp.TimeStampResp.load(response)
             if parsed['status']['status'].native not in {'granted', 'granted_with_mods'}:
                 raise ValueError('TSA rejected request')
+            token_obj = parsed['time_stamp_token']
+            if token_obj.native is None:
+                raise ValueError('TSA response missing token')
             request = tsp.TimeStampReq.load((path / 'request.der').read_bytes(), strict=True)
-            info = parsed['time_stamp_token']['content']['encap_content_info']['content'].parsed
+            info = token_obj['content']['encap_content_info']['content'].parsed
             if info['nonce'].native != request['nonce'].native:
                 raise ValueError('TSA nonce mismatch')
-            token_b64 = base64.b64encode(parsed['time_stamp_token'].dump()).decode()
+            token_b64 = base64.b64encode(token_obj.dump()).decode()
         verify_timestamp(token_b64, signature_b64, db)
         return token_b64
     except Exception as error:

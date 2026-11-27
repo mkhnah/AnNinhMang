@@ -102,10 +102,13 @@ app.include_router(audit.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(certificates.router, prefix="/api/v1")
 app.include_router(certificates.admin_router, prefix="/api/v1")
-from backend.app.api.v1 import pki
+from backend.app.api.v1 import pki, stamps, workflows
 app.include_router(pki.router, prefix="/api/v1")
 app.include_router(pki.admin_router, prefix="/api/v1")
 app.include_router(pki.public_router, prefix="/api/v1")
+app.include_router(stamps.router, prefix="/api/v1")
+app.include_router(workflows.router, prefix="/api/v1")
+app.include_router(workflows.public_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])

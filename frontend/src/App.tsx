@@ -18,6 +18,7 @@ import { Audit } from './pages/Audit';
 import { Certificates } from './pages/Certificates';
 import { PkiVerify } from './pages/Verify/PkiVerify';
 import { UserLookup } from './pages/Verify/UserLookup';
+import { WorkflowsPage } from './pages/Workflows';
 
 const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -89,6 +90,7 @@ export const App: React.FC = () => {
 
               <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
               <Route path="/documents/:id" element={<ProtectedRoute><DocumentDetail /></ProtectedRoute>} />
+              <Route path="/workflows" element={<ProtectedRoute><WorkflowsPage /></ProtectedRoute>} />
 
               {/* Admin Protected Routes */}
               <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="ADMIN"><Dashboard /></ProtectedRoute>} />

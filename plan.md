@@ -1288,3 +1288,17 @@ Public demo app là entry point riêng chỉ cho built page/assets/public QR API
 Kết quả release và residual risk: [docs/phase6-report.md](docs/phase6-report.md). Benchmark có raw samples và giới hạn TestClient, không suy camera/network latency hoặc no-leak từ RSS delta. Không triển khai Phase7 hoặc commit/push.
 
 Release cuối final remediation: 319 backend tests/115 frontend tests, strict tsc/build/Alembic/data preservation PASS; READY cho phát triển Phase7 theo gates tự động. Căn nguyên SIGXCPU cũ chưa xác định, không tuyên bố parser stability solved. Browser/camera/PDF thật NOT TESTED; task camera/mobile giữ mở trong todo.
+
+---
+
+## Windows Security Compatibility, Visual Stamp, QR & Multi-Party Signing Release Gate — 27/11/2026
+
+- **Trạng thái**: **READY_FOR_BROWSER_DEMO** · **BROWSER_DEMO_VERIFIED** · **MOBILE_CAMERA_NOT_TESTED**.
+- **Windows Security Fixes**:
+  - `backend/app/storage/local.py`: Thực thi Windows NTFS ACL thực chất bằng `icacls` (`/inheritance:r`, chỉ cấp current user, `SYSTEM`, `Administrators`), chặn junction/reparse point qua `FILE_ATTRIBUTE_REPARSE_POINT`, mở tệp độc quyền `O_CREAT | O_EXCL` và bỏ fallback `os.replace` để giữ atomic non-overwrite.
+  - `backend/app/services/pdf_validator.py`: Giám sát CPU & RSS trên toàn cây tiến trình (`[monitor, *monitor.children(recursive=True)]`) khắc phục Windows venv launcher stub và ngắt child worker khi vượt `PDF_CPU_SECONDS` (`reason="cpu_limit"`).
+- **Regression & E2E**:
+  - Backend: **470 passed, 0 failed, 0 skipped** (`pytest tests/ -q --tb=short`); `tests/phase2/test_storage.py` + `tests/phase6/test_parser_diagnostics.py` đạt **19/19 PASS**.
+  - Frontend: **146 passed (17 files)**, strict `tsc --noEmit` **0 errors**, Vite build **PASS**, `alembic check` **clean** (`b2f000000012`). Đã sửa lỗi chọn lại item workflow đang active trong `frontend/src/pages/Workflows/index.tsx` làm reset `previewVerifiedHash`.
+  - Chrome Headless E2E (`scripts/chrome_e2e_qa.mjs`): **PASS (`CHROME_E2E_SUCCESS`)** với 2 Chrome profiles tách biệt (Alice & Bob), Visual Editor (kéo thả/resize/zoom/trang 2 xoay 90°/Unicode), QR reservation (`404` khi mới `1/2`, `200` khi `2/2 COMPLETED`), `PARALLEL` ký đảo thứ tự, xác minh giả mạo `workflow-package-v3.json` (`INTEGRITY_COMPROMISED` / `POLICY_TAMPERED`) và 7 ảnh QA trong `docs/qa/`.
+- **Tài liệu liên quan**: [docs/windows-security-compatibility.md](docs/windows-security-compatibility.md), [docs/visual-multiparty-test-report.md](docs/visual-multiparty-test-report.md), [docs/visual-multiparty-security-audit.md](docs/visual-multiparty-security-audit.md), [docs/visual-multiparty-demo-guide.md](docs/visual-multiparty-demo-guide.md).

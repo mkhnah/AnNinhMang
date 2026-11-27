@@ -77,7 +77,24 @@ def ready(document_id: UUID, version_id: UUID, user=Depends(get_current_user), d
 
 @router.get('/{document_id}/versions/{version_id}/download')
 def download(document_id: UUID, version_id: UUID, user=Depends(get_current_user), db=Depends(get_db), storage=Depends(get_storage)):
-    version = owned_version(db, document_id, version_id, user.id)
+    try:
+        version = owned_version(db, document_id, version_id, user.id)
+    except HTTPException:
+        from backend.app.models.workflow import SigningWorkflow, WorkflowParticipant
+        participant = db.scalar(
+            select(WorkflowParticipant)
+            .join(SigningWorkflow, WorkflowParticipant.workflow_id == SigningWorkflow.id)
+            .where(
+                SigningWorkflow.document_id == str(document_id),
+                SigningWorkflow.document_version_id == str(version_id),
+                WorkflowParticipant.user_id == user.id,
+            )
+        )
+        if participant is None:
+            raise
+        version = db.get(DocumentVersion, str(version_id))
+        if version is None or version.document_id != str(document_id):
+            raise HTTPException(404, 'Version not found')
     source = verified_file(storage, version)
 
     def chunks():

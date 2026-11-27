@@ -37,6 +37,18 @@ DETAIL_FIELDS = {
     "IDENTITY_REVIEW": {"outcome"},
     "CA_ROTATE": {"fingerprint"},
     "CA_COMPROMISED": {"fingerprint"},
+    "VISUAL_STAMP_FINALIZED": {"document_id", "version_no", "file_sha256"},
+    "QR_RESERVATION_CREATED": {"document_id"},
+    "QR_ACTIVATED": {"document_id", "version_id"},
+    "QR_REVOKED": set(),
+    "WORKFLOW_CREATED": {"document_id", "version_id"},
+    "SIGNER_INVITED": {"workflow_id"},
+    "INVITATION_ACCEPTED": {"workflow_id"},
+    "INVITATION_REJECTED": {"workflow_id"},
+    "SIGNING_PREPARED": {"workflow_id", "key_id"},
+    "SIGNATURE_SUBMITTED": {"workflow_id", "key_id", "manifest_sha256"},
+    "WORKFLOW_COMPLETED": {"workflow_id", "version_id"},
+    "WORKFLOW_CANCELLED": {"workflow_id"},
 }
 ENUM_VALUES = {
     "outcome": {"APPROVED", "REJECTED", "VALID", "INVALID", "POSSESSION_VERIFIED"},
@@ -47,7 +59,11 @@ ENUM_VALUES = {
     "cryptographic_validity": {"VALID", "INVALID", "UNVERIFIABLE"},
     "document_integrity": {"UNCHANGED", "TAMPERED", "UNKNOWN"},
 }
-TARGET_TYPES = {"USER", "KEY", "CHALLENGE", "DOCUMENT", "VERSION", "SIGNING_SESSION", "SHARE", "VERIFICATION", "CERTIFICATE", "CA", "IDENTITY_REVIEW"}
+TARGET_TYPES = {
+    "USER", "KEY", "CHALLENGE", "DOCUMENT", "VERSION", "SIGNING_SESSION", "SHARE",
+    "VERIFICATION", "CERTIFICATE", "CA", "IDENTITY_REVIEW",
+    "QR_RESERVATION", "WORKFLOW", "PARTICIPANT", "ATTESTATION",
+}
 USER_AGENTS = ("Firefox", "Edg", "Chrome", "Safari")
 
 

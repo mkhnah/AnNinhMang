@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, FileText, KeyRound, BadgeCheck, ScanLine, LayoutDashboard, LogOut, Menu, X, UserRound } from 'lucide-react';
+import { ShieldCheck, FileText, KeyRound, BadgeCheck, ScanLine, LayoutDashboard, LogOut, Menu, X, UserRound, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function Navbar() {
@@ -11,7 +11,7 @@ export function Navbar() {
   const [error, setError] = useState('');
   useEffect(() => {setOpen(false);}, [location.pathname]);
   const links = [
-    ...(user ? [{to:'/', label:'Tài liệu', icon:FileText}, {to:'/keys', label:'Khóa ký', icon:KeyRound}, {to:'/certificates', label:'Chứng chỉ', icon:BadgeCheck}] : []),
+    ...(user ? [{to:'/', label:'Tài liệu', icon:FileText}, {to:'/workflows', label:'Quy trình ký', icon:Users}, {to:'/keys', label:'Khóa ký', icon:KeyRound}, {to:'/certificates', label:'Chứng chỉ', icon:BadgeCheck}] : []),
     {to:'/verify', label:'Xác minh', icon:ScanLine},
     ...(user?.role === 'ADMIN' ? [{to:'/admin/dashboard', label:'Quản trị', icon:LayoutDashboard}] : []),
   ];

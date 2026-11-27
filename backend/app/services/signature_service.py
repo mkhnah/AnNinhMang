@@ -510,6 +510,22 @@ class SignatureService:
             db.commit()
             db.refresh(new_signature)
 
+            from backend.app.models.visual_stamp import QrReservation
+            from backend.app.services.qr_reservation_service import activate_reservation
+            res = db.scalar(
+                select(QrReservation).where(
+                    QrReservation.target_version_id == version.id,
+                    QrReservation.owner_id == user_id,
+                    QrReservation.workflow_id.is_(None),
+                    QrReservation.status == "RESERVED",
+                )
+            )
+            if res is not None:
+                try:
+                    activate_reservation(db, user_id, res.id)
+                except HTTPException:
+                    pass
+
             return SignatureResponse.model_validate(new_signature)
         except HTTPException:
             db.rollback()
