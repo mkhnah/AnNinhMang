@@ -78,18 +78,18 @@ function AuditBrowser({ filters, onFilter }: { filters: AuditFilters; onFilter: 
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="space-y-6">
       <AdminNav />
-      <div className="flex flex-wrap justify-between items-start gap-4 mb-7">
+      <div className="ui-page-header">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Nhật ký kiểm toán</h1>
-
+          <h1>Nhật ký kiểm toán</h1>
+          <p className="text-xs text-slate-500 mt-1">Tra cứu dấu vết bảo mật bất biến với chuỗi băm liên kết `prev_hash` → `entry_hash`.</p>
         </div>
-        <button onClick={refresh} disabled={loading} className="inline-flex gap-2 items-center px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 bg-white disabled:opacity-50">
+        <button onClick={refresh} disabled={loading} className="ui-button">
           <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Làm mới
         </button>
       </div>
-      <form onSubmit={submit} className="rounded-xl border border-slate-200 bg-white p-5 mb-6">
+      <form onSubmit={submit} className="ui-card ui-card-body">
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <label className="text-sm font-medium">Sự kiện
             <select className={inputClass} value={draft.action ?? ''} onChange={event => setDraft({ ...draft, action: event.target.value })}>
@@ -119,16 +119,16 @@ function AuditBrowser({ filters, onFilter }: { filters: AuditFilters; onFilter: 
             <input type="datetime-local" className={inputClass} value={draft.until} onChange={event => setDraft({ ...draft, until: event.target.value })} />
           </label>
           <div className="flex items-end gap-3">
-            <button className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm font-medium"><Search size={16} /> Tra cứu</button>
-            <button type="button" onClick={() => onFilter({})} className="text-sm text-slate-600 underline py-2">Xóa bộ lọc</button>
+            <button className="ui-button ui-button-primary"><Search size={16} /> Tra cứu</button>
+            <button type="button" onClick={() => onFilter({})} className="ui-button text-xs">Xóa bộ lọc</button>
           </div>
         </div>
         {validation && <p role="alert" className="text-sm text-rose-700 mt-3">{validation}</p>}
       </form>
-      {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 mb-4 text-sm text-rose-800">
+      {error && <div role="alert" className="ui-alert ui-alert-error">
         {error} <button onClick={() => setRevision(value => value + 1)} className="font-semibold underline ml-2">Thử lại</button>
       </div>}
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden" aria-busy={loading}>
+      <div className="ui-card overflow-hidden" aria-busy={loading}>
         {loading ? <p role="status" className="p-10 text-center text-sm text-slate-500">Đang tải nhật ký…</p> : data?.items.length === 0 ? (
           <p className="p-10 text-center text-sm text-slate-500">Không có sự kiện phù hợp với bộ lọc.</p>
         ) : data && <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng nhật ký có thể cuộn ngang">

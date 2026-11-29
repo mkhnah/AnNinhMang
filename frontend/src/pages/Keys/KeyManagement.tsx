@@ -359,23 +359,27 @@ export const KeyManagement: React.FC = () => {
     };
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="space-y-6">
             {/* Header */}
-            <div className="md:flex md:items-center md:justify-between mb-8">
-                <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl font-bold leading-7 text-slate-900 sm:text-3xl sm:truncate mt-1 flex items-center gap-2">
-                        <Key className="w-7 h-7 text-sky-600" />
-                        Khóa ký của tôi
-                    </h1>
-
+            <div className="ui-page-header">
+                <div className="flex items-center gap-3.5 min-w-0">
+                    <span className="certificate-icon">
+                        <Key className="w-6 h-6" />
+                    </span>
+                    <div className="min-w-0">
+                        <h1>Khóa ký của tôi</h1>
+                        <p className="text-xs text-slate-500 mt-1">
+                            Cặp khóa RSA-PSS 3072-bit sinh cục bộ trên trình duyệt; Private Key không bao giờ rời thiết bị.
+                        </p>
+                    </div>
                 </div>
-                <div className="mt-4 flex md:mt-0 md:ml-4 gap-3">
+                <div className="flex flex-wrap gap-2.5">
                     <button
                         type="button"
                         onClick={() => setShowRestoreModal(true)}
-                        className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-lg shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500"
+                        className="ui-button"
                     >
-                        <Upload className="w-4 h-4 mr-2 text-slate-500" />
+                        <Upload className="w-4 h-4 text-slate-500" />
                         Khôi phục khóa
                     </button>
                     <button
@@ -386,9 +390,9 @@ export const KeyManagement: React.FC = () => {
                             setGenPassphraseConfirm('');
                             setShowGenModal(true);
                         }}
-                        className="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500"
+                        className="ui-button ui-button-primary"
                     >
-                        <Key className="w-4 h-4 mr-2" />
+                        <Key className="w-4 h-4" />
                         Tạo khóa mới
                     </button>
                 </div>
@@ -396,7 +400,7 @@ export const KeyManagement: React.FC = () => {
 
             {/* Messages */}
             {error && (
-                <div role="alert" className="mb-6 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg p-4 flex items-center justify-between">
+                <div role="alert" className="ui-alert ui-alert-error flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                         <AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0" />
                         <span className="text-sm font-medium">{error}</span>
@@ -408,49 +412,49 @@ export const KeyManagement: React.FC = () => {
             )}
 
             {successMessage && (
-                <div className="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-4 flex items-center justify-between">
+                <div className="ui-alert ui-alert-success flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-                        <span className="text-sm font-medium">{successMessage} <Link to="/certificates" className="underline">Xem chứng chỉ đã cấp</Link></span>
+                        <span className="text-sm font-medium">{successMessage} <Link to="/certificates" className="underline font-semibold">Xem chứng chỉ đã cấp</Link></span>
                     </div>
-                    <button onClick={() => setSuccessMessage(null)} className="text-emerald-500 hover:text-emerald-700">
+                    <button onClick={() => setSuccessMessage(null)} className="text-emerald-600 hover:text-emerald-800">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
             )}
 
-            {serverError && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{serverError}</p>}
-            {localError && <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-4 text-sm text-rose-800">{localError}</p>}
+            {serverError && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{serverError}</p>}
+            {localError && <p role="alert" className="ui-alert ui-alert-error">{localError}</p>}
             {localKeys.length > 0 && (
-                <section aria-label="Khóa trên thiết bị này" className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
-                    <h2 className="font-semibold text-slate-900">Khóa trên thiết bị này</h2>
+                <section aria-label="Khóa trên thiết bị này" className="ui-card ui-card-body">
+                    <h2 className="font-bold text-slate-900">Khóa trên thiết bị này</h2>
 
                     <ul className="mt-3 space-y-3">{localKeys.map(key => {
                         const state = localState(key);
                         return <li key={key.fingerprint} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                            <div className="min-w-0"><code className="break-all text-xs">{key.fingerprint}</code><p className="text-xs text-slate-600">{state}{serverAvailable === false && (state === 'REGISTERED' || state === 'REVOKED') ? ' (xác nhận gần nhất)' : ''}{state === 'UNKNOWN' ? ' — Chưa xác nhận đăng ký' : ''}</p></div>
-                            {!['REGISTERED', 'REVOKED'].includes(state) && <button type="button" disabled={actionLoading} onClick={() => void handleRegisterExistingLocalKey(key)} className="rounded bg-sky-600 px-3 py-2 text-xs text-white disabled:opacity-50">{state === 'REGISTRATION_FAILED' ? 'Thử đăng ký lại' : 'Kiểm tra và đăng ký'}</button>}
+                            <div className="min-w-0"><code className="break-all text-xs">{key.fingerprint}</code><p className="text-xs text-slate-600 mt-1">{state}{serverAvailable === false && (state === 'REGISTERED' || state === 'REVOKED') ? ' (xác nhận gần nhất)' : ''}{state === 'UNKNOWN' ? ' — Chưa xác nhận đăng ký' : ''}</p></div>
+                            {!['REGISTERED', 'REVOKED'].includes(state) && <button type="button" disabled={actionLoading} onClick={() => void handleRegisterExistingLocalKey(key)} className="ui-button ui-button-primary text-xs">{state === 'REGISTRATION_FAILED' ? 'Thử đăng ký lại' : 'Kiểm tra và đăng ký'}</button>}
                         </li>;
                     })}</ul>
                 </section>
             )}
 
             {/* Keys Table */}
-            <div className="bg-white shadow rounded-xl border border-slate-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50">
-                    <h2 className="text-base font-semibold text-slate-800 flex items-center gap-2">
+            <div className="ui-card overflow-hidden">
+                <div className="ui-card-heading bg-slate-50/70">
+                    <h2 className="flex items-center gap-2">
                         <span>Danh sách khóa</span>
-                        <span className="bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded-full font-bold">
+                        <span className="ui-badge ui-badge-primary">
                             {keys.length}
                         </span>
                     </h2>
                     <button
                         onClick={loadData}
                         disabled={loading}
-                        className="inline-flex items-center text-xs font-medium text-slate-600 hover:text-sky-600 p-1.5 rounded hover:bg-slate-100 transition-colors"
+                        className="ui-button text-xs py-1.5 px-3"
                         title="Tải lại danh sách"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                         Làm mới
                     </button>
                 </div>

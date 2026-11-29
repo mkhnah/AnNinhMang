@@ -38,21 +38,19 @@ export const AdminOverview: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div className="space-y-6">
       <AdminNav />
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+      <div className="ui-page-header">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Quản lý tài khoản</h1>
-          </div>
-
+          <h1>Quản lý tài khoản</h1>
+          <p className="text-xs text-slate-500 mt-1">Theo dõi trạng thái hoạt động, phân quyền và phiên đăng nhập gần nhất của tài khoản hệ thống.</p>
         </div>
 
         <button
           onClick={fetchOverview}
           disabled={loading}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-sm transition-colors"
+          className="ui-button"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           Làm mới
@@ -60,64 +58,64 @@ export const AdminOverview: React.FC = () => {
       </div>
 
       {error && (
-        <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 text-rose-600" />
+        <div className="ui-alert ui-alert-error flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading && !data ? (
         <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-sky-600 animate-spin mb-3" />
+          <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-3" />
           <p className="text-sm text-slate-500 font-medium">Đang tải số liệu quản trị...</p>
         </div>
       ) : data ? (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {/* Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="ui-card p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
                 <Users className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Tổng người dùng</p>
-                <p className="text-2xl font-bold text-slate-900">{data.total_users}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Tổng người dùng</p>
+                <p className="text-2xl font-extrabold text-slate-900 mt-0.5">{data.total_users}</p>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+            <div className="ui-card p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
                 <UserCheck className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Tài khoản Hoạt động</p>
-                <p className="text-2xl font-bold text-emerald-700">{data.active_users}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Tài khoản Hoạt động</p>
+                <p className="text-2xl font-extrabold text-emerald-700 mt-0.5">{data.active_users}</p>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
+            <div className="ui-card p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
                 <Lock className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Tài khoản Tạm khóa</p>
-                <p className="text-2xl font-bold text-rose-700">{data.locked_users}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Tài khoản Tạm khóa</p>
+                <p className="text-2xl font-extrabold text-rose-700 mt-0.5">{data.locked_users}</p>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
+            <div className="ui-card p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center border border-violet-100">
                 <ShieldAlert className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Quản trị viên (Admin)</p>
-                <p className="text-2xl font-bold text-purple-700">{data.admin_users}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Quản trị viên (Admin)</p>
+                <p className="text-2xl font-extrabold text-violet-700 mt-0.5">{data.admin_users}</p>
               </div>
             </div>
           </div>
 
           {/* User Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="ui-card overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
               <h3 className="font-semibold text-slate-900">Danh sách tài khoản hệ thống</h3>
               <span className="text-xs text-slate-500">{data.users.length} tài khoản</span>

@@ -47,53 +47,48 @@ export const Profile: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      {/* Page Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Hồ sơ người dùng</h1>
-
+    <div className="space-y-6">
+      <div className="ui-page-header">
+        <div>
+          <h1>Hồ sơ người dùng</h1>
+          <p className="text-xs text-slate-500 mt-1">Thông tin định danh tài khoản và kiểm soát phiên đăng nhập trên thiết bị.</p>
+        </div>
       </div>
 
-      {/* Messages */}
       {message && (
-        <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+        <div className="ui-alert ui-alert-success flex items-center gap-3">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-rose-600" />
+        <div className="ui-alert ui-alert-error flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left Column: Avatar & Role */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center">
-          <div className="w-20 h-20 rounded-full bg-sky-100 border-2 border-sky-200 flex items-center justify-center text-sky-700 text-2xl font-bold mb-4 shadow-inner">
+        <div className="ui-card ui-card-body flex flex-col items-center text-center">
+          <div
+            className="w-20 h-20 rounded-full flex items-center justify-center text-white text-2xl font-extrabold mb-4 shadow-md"
+            style={{ background: 'linear-gradient(135deg, #4355e8 0%, #634ce8 100%)' }}
+          >
             {user.full_name.charAt(0).toUpperCase()}
           </div>
           <h2 className="text-lg font-bold text-slate-900">{user.full_name}</h2>
           <p className="text-sm text-slate-500 mb-4">{user.email}</p>
 
-          <span
-            className={`text-xs font-semibold px-3 py-1 rounded-full ${
-              user.role === 'ADMIN'
-                ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                : 'bg-sky-100 text-sky-800 border border-sky-200'
-            }`}
-          >
+          <span className={`ui-badge ${user.role === 'ADMIN' ? 'ui-badge-primary' : 'ui-badge-success'}`}>
             Vai trò: {user.role}
           </span>
         </div>
 
-        {/* Right Column: Account Details & Security Actions */}
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 className="text-base font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Shield className="w-5 h-5 text-sky-600" />
+          <div className="ui-card ui-card-body">
+            <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+              <Shield className="w-5 h-5 text-indigo-600" />
               Chi tiết tài khoản & Bảo mật
             </h3>
 

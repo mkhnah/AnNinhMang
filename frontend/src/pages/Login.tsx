@@ -50,94 +50,120 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
-        {/* Header */}
-        <div className="text-center">
-          <div className="mx-auto w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600 mb-4 border border-sky-100">
-            <ShieldCheck className="w-7 h-7" />
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 bg-white">
+        {/* Left Trust Showcase */}
+        <div className="hidden md:flex md:col-span-5 flex-col justify-between p-8 text-white relative overflow-hidden" style={{ background: 'linear-gradient(155deg, #0f172a 0%, #1e293b 45%, #3730a3 100%)' }}>
+          <div className="relative z-10 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-indigo-100">
+              <ShieldCheck className="w-4 h-4 text-emerald-300" />
+              DocSign Security Architecture
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white leading-snug">
+              Ký số & Xác thực tài liệu chuẩn mật mã
+            </h1>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Private Key RSA-PSS 3072-bit được sinh và lưu trữ hoàn toàn trên trình duyệt của bạn, kết hợp chứng chỉ X.509 nội bộ và dấu thời gian RFC 3161.
+            </p>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Đăng nhập hệ thống</h2>
-
+          <ul className="relative z-10 space-y-2.5 text-xs text-slate-200 pt-6 border-t border-white/15">
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" /> Chuẩn hóa RFC 8785 JCS & SHA-256
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-sky-400" /> Đóng dấu trực quan & Quy trình đa bên
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-indigo-300" /> Xác minh QR & Nhật ký chuỗi băm
+            </li>
+          </ul>
         </div>
 
-        {/* Error Alert */}
-        {errorMessage && (
-          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600 mt-0.5" />
-            <div>{errorMessage}</div>
-          </div>
-        )}
-
-        {/* Form */}
-        <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
+        {/* Right Form Card */}
+        <div className="md:col-span-7 p-7 sm:p-10 space-y-6">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
-              Địa chỉ Email
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <Mail className="w-5 h-5" />
-              </div>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@cyber.edu"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition-all"
-              />
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 mb-4 border border-indigo-100 md:hidden">
+              <ShieldCheck className="w-6 h-6" />
             </div>
+            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Đăng nhập hệ thống</h2>
+            <p className="text-xs text-slate-500 mt-1">Truy cập không gian ký số và quản lý chứng chỉ cá nhân của bạn.</p>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
-              Mật khẩu
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <Lock className="w-5 h-5" />
-              </div>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition-all"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
+          {errorMessage && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-2.5">
+              <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600 mt-0.5" />
+              <div>{errorMessage}</div>
             </div>
+          )}
+
+          <form className="space-y-4" onSubmit={handleSubmit}>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Địa chỉ Email
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@cyber.edu"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-slate-900 text-sm focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Mật khẩu
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full pl-10 pr-11 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-slate-900 text-sm focus:bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="ui-button ui-button-primary w-full py-2.5 text-sm"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Đang xác thực...
+                </>
+              ) : (
+                'Đăng nhập'
+              )}
+            </button>
+          </form>
+
+          <div className="text-center text-sm text-slate-500 pt-3 border-t border-slate-100">
+            Chưa có tài khoản?{' '}
+            <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
+              Đăng ký tài khoản mới
+            </Link>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center py-2.5 px-4 border border-transparent rounded-xl text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Đang xác thực...
-              </>
-            ) : (
-              'Đăng nhập'
-            )}
-          </button>
-        </form>
-
-        {/* Footer */}
-        <div className="text-center text-sm text-slate-500 pt-2 border-t border-slate-100">
-          Chưa có tài khoản?{' '}
-          <Link to="/register" className="font-semibold text-sky-600 hover:text-sky-700">
-            Đăng ký tài khoản mới
-          </Link>
         </div>
       </div>
     </div>

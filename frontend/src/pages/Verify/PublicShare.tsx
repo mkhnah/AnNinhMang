@@ -112,10 +112,9 @@ export function PublicShare() {
   if (loading) {
     return (
       <div className="mx-auto max-w-xl p-6">
-        <div className="rounded-2xl bg-white p-8 text-center shadow-md">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-slate-800" />
-          <h2 className="mt-4 text-lg font-medium text-slate-900">Đang kiểm tra bằng chứng xác minh…</h2>
-
+        <div className="ui-card ui-card-body text-center py-12">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
+          <h2 className="mt-4 text-lg font-bold text-slate-900">Đang kiểm tra bằng chứng xác minh…</h2>
         </div>
       </div>
     );
@@ -124,9 +123,9 @@ export function PublicShare() {
   if (error) {
     return (
       <div className="mx-auto max-w-xl p-6">
-        <div className="rounded-2xl bg-white p-8 text-center shadow-md">
+        <div className="ui-card ui-card-body text-center py-12">
           <ShieldX className="mx-auto text-rose-600" size={54} />
-          <h1 className="mt-4 text-2xl font-semibold text-slate-900">Không thể xác minh</h1>
+          <h1 className="mt-4 text-2xl font-bold text-slate-900">Không thể xác minh</h1>
           <p className="mt-2 text-slate-600">{error}</p>
         </div>
       </div>
@@ -146,13 +145,16 @@ export function PublicShare() {
 
 
   return <div className="verify-page">
-    <section className="ui-card ui-card-body">
-      <header className="flex items-center gap-4 border-b border-slate-100 pb-6">
-        {isOverallVerified ? <ShieldCheck className="text-emerald-600" size={38}/> : <ShieldAlert className="text-amber-600" size={38}/>}
+    <section className="ui-card overflow-hidden">
+      <header className={`flex items-center gap-4 px-6 py-6 border-b ${isOverallVerified ? 'bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border-emerald-200/80' : 'bg-gradient-to-r from-amber-50 to-white border-amber-200/80'}`}>
+        <span className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${isOverallVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+          {isOverallVerified ? <ShieldCheck size={28}/> : <ShieldAlert size={28}/>}
+        </span>
         <div className="min-w-0"><h1>Kết quả xác minh</h1>
           <span className={'ui-badge mt-2 '+(isOverallVerified ? 'ui-badge-success' : 'ui-badge-warning')}>{isOverallVerified ? 'Đã xác minh' : 'Cần kiểm tra'}</span>
         </div>
       </header>
+      <div className="ui-card-body">
       <section className="mt-6">
         <h2 className="font-semibold mb-4">Thông tin tài liệu</h2>
         <dl className="ui-data">
@@ -193,6 +195,7 @@ export function PublicShare() {
         <h2 className="font-semibold flex items-center gap-2"><AlertTriangle size={17}/>Cảnh báo xác minh</h2>
         <ul className="mt-2 list-disc pl-5 space-y-1">{result.results.warnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul>
       </div>}
+      </div>
     </section>
   </div>;
 }

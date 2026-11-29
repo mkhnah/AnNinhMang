@@ -78,3 +78,68 @@ class DashboardStats(BaseModel):
     verification_failure_threshold: int
     alerts: list[SecurityAlert]
     alert_total: int
+
+
+class PersonalVersionCounts(BaseModel):
+    draft: int
+    ready_to_sign: int
+    signed: int
+
+
+class PersonalCertificateItem(BaseModel):
+    id: str
+    subject: str
+    serial: str
+    not_after: datetime
+    days_remaining: int
+    status: str
+
+
+class PersonalPendingItem(BaseModel):
+    kind: Literal["WORKFLOW_TURN", "READY_VERSION"]
+    id: str
+    document_id: str
+    title: str
+    subtitle: str
+    route: str
+    due_at: datetime | None = None
+
+
+class PersonalActivityDay(BaseModel):
+    date: str
+    single_signatures: int
+    workflow_signatures: int
+    uploads: int
+
+
+class PersonalRecentEvent(BaseModel):
+    id: str
+    action: str
+    status: str
+    target_type: str
+    target_id: str | None
+    created_at: datetime
+    details: dict
+
+
+class PersonalDashboardStats(BaseModel):
+    generated_at: datetime
+    documents_total: int
+    version_counts: PersonalVersionCounts
+    pending_to_sign_count: int
+    pending_workflow_turns_count: int
+    pending_ready_versions_count: int
+    pending_items: list[PersonalPendingItem]
+    keys_active: int
+    keys_revoked: int
+    certificates_total: int
+    certificates_active: int
+    certificates_revoked: int
+    certificates_expired: int
+    certificates_expiring_soon_count: int
+    expiring_certificates: list[PersonalCertificateItem]
+    nearest_certificate: PersonalCertificateItem | None = None
+    workflows_active: int
+    workflows_completed: int
+    daily_activity: list[PersonalActivityDay]
+    recent_activities: list[PersonalRecentEvent]

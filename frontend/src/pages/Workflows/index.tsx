@@ -277,32 +277,34 @@ export const WorkflowsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2.5">
-            <Users className="w-7 h-7 text-sky-600" />
-            Quy trình ký nhiều người
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Điều phối ký tuần tự hoặc song song trên cùng một phiên bản PDF bất biến; mỗi người ký độc lập bằng WebCrypto RSA-PSS.
-          </p>
+    <div className="space-y-6">
+      <header className="ui-page-header">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <span className="certificate-icon">
+            <Users className="w-6 h-6" />
+          </span>
+          <div className="min-w-0">
+            <h1>Quy trình ký nhiều người</h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Điều phối ký tuần tự hoặc song song trên cùng một phiên bản PDF bất biến; mỗi người ký độc lập bằng WebCrypto RSA-PSS.
+            </p>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={() => void loadWorkflows()} className="ui-button text-sm">
+        <div className="flex flex-wrap gap-2.5">
+          <button type="button" onClick={() => void loadWorkflows()} className="ui-button">
             <RefreshCw className="w-4 h-4" /> Làm mới
           </button>
-          <button type="button" onClick={() => setShowCreate((v) => !v)} className="ui-button ui-button-primary text-sm">
+          <button type="button" onClick={() => setShowCreate((v) => !v)} className="ui-button ui-button-primary">
             <Plus className="w-4 h-4" /> Tạo quy trình mới
           </button>
         </div>
       </header>
 
       {error && <p role="alert" className="ui-alert ui-alert-error text-sm">{error}</p>}
-      {notice && <p role="status" className="ui-alert bg-emerald-50 border-emerald-200 text-emerald-800 text-sm">{notice}</p>}
+      {notice && <p role="status" className="ui-alert ui-alert-success text-sm">{notice}</p>}
 
       {showCreate && (
-        <form onSubmit={handleCreate} className="ui-card ui-card-body space-y-4 border-sky-200">
+        <form onSubmit={handleCreate} className="ui-card ui-card-body space-y-4 !border-indigo-200">
           <h2 className="text-base font-bold text-slate-900">Thiết lập quy trình ký mới</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div>
@@ -458,8 +460,10 @@ export const WorkflowsPage: React.FC = () => {
                   setShowDecline(false);
                   setPreviewVerifiedHash('');
                 }}
-                className={`w-full text-left p-4 rounded-xl border transition ${
-                  w.id === selectedId ? 'border-sky-500 bg-sky-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'
+                className={`w-full text-left p-4 rounded-2xl border transition ${
+                  w.id === selectedId
+                    ? 'border-indigo-500 bg-indigo-50/50 shadow-sm ring-2 ring-indigo-500/15'
+                    : 'border-slate-200/90 bg-white hover:border-indigo-300 hover:bg-slate-50/60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">

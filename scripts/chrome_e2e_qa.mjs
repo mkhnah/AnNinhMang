@@ -137,14 +137,20 @@ async function setInputValue(cdp, selector, val) {
   })()`);
 }
 
-async function loginAndGenerateKey(cdp, email, password, keyPassphrase) {
+async function loginAndGenerateKey(cdp, email, password, keyPassphrase, captureKeyShot = false) {
+  if (captureKeyShot) {
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${FRONTEND_PORT}/register` });
+    await waitForText(cdp, 'Tạo tài khoản mới');
+    await new Promise((r) => setTimeout(r, 250));
+    await cdp.screenshot('09_register_showcase.png');
+  }
   await cdp.send('Page.navigate', { url: `http://127.0.0.1:${FRONTEND_PORT}/login` });
   await waitForSelector(cdp, 'input[type="email"]');
   await setInputValue(cdp, 'input[type="email"]', email);
   await setInputValue(cdp, 'input[type="password"]', password);
   await new Promise((r) => setTimeout(r, 150));
   await cdp.eval(`document.querySelector('button[type="submit"]').click()`);
-  await waitForText(cdp, 'Tài liệu của tôi');
+  await waitForText(cdp, 'Tổng quan cá nhân');
 
   await cdp.send('Page.navigate', { url: `http://127.0.0.1:${FRONTEND_PORT}/keys` });
   await waitForText(cdp, 'Tạo khóa mới');
@@ -161,6 +167,10 @@ async function loginAndGenerateKey(cdp, email, password, keyPassphrase) {
   await new Promise((r) => setTimeout(r, 150));
   await cdp.eval(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Tạo khóa').click()`);
   await waitForText(cdp, 'RSA-PSS-3072', 30000);
+  if (captureKeyShot) {
+    await new Promise((r) => setTimeout(r, 250));
+    await cdp.screenshot('10_keys_redesigned.png');
+  }
 }
 
 async function launchChrome(cdpPort, profileDir) {
@@ -261,7 +271,7 @@ export default defineConfig({
     const cdpBob = bobBrowser.cdp;
 
     // 1. Login + KeyGen in separate Chrome profiles
-    await loginAndGenerateKey(cdpAlice, 'e2e_alice@cyber.edu', 'Alice@Secure2026!', 'KeyPassAlice@2026');
+    await loginAndGenerateKey(cdpAlice, 'e2e_alice@cyber.edu', 'Alice@Secure2026!', 'KeyPassAlice@2026', true);
     await loginAndGenerateKey(cdpBob, 'e2e_bob@cyber.edu', 'Bob@Secure2026!', 'KeyPassBob@2026');
 
     // 2. Scenario A: Upload 2-page PDF (Page 2 rotated 90 deg), Visual Editor drag + resize + zoom + Unicode + QR Reservation + Page 2
@@ -525,7 +535,7 @@ export default defineConfig({
 
     // Bob (step #2) signs FIRST in parallel mode
     await cdpBob.send('Page.navigate', { url: `http://127.0.0.1:${FRONTEND_PORT}/workflows` });
-    await waitForText(cdpBob, 'E2E Parallel Contract', 20000);
+    await waitForEnabledButton(cdpBob, 'E2E Parallel Contract', 20000);
     await cdpBob.eval(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('E2E Parallel Contract')).click()`);
     await waitForEnabledButton(cdpBob, 'Ký số bằng WebCrypto ngay', 20000);
     await cdpBob.eval(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Ký số bằng WebCrypto ngay')).click()`);
@@ -536,7 +546,15 @@ export default defineConfig({
     await cdpAlice.eval(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('E2E Parallel Contract')).click()`);
     await waitForEnabledButton(cdpAlice, 'Ký số bằng WebCrypto ngay', 20000);
     await cdpAlice.eval(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Ký số bằng WebCrypto ngay')).click()`);
-    await waitForText(cdpAlice, '2/2 đã ký', 15000);
+    await waitForText(cdpAlice, 'Ký số thành công', 20000);
+    await waitForText(cdpAlice, 'Song song · 2/2 đã ký', 15000);
+
+    // 6. Visit Redesigned Personal Overview Home (/) and capture live dashboard screenshot
+    await cdpAlice.send('Page.navigate', { url: `http://127.0.0.1:${FRONTEND_PORT}/` });
+    await waitForText(cdpAlice, 'Tổng quan cá nhân', 15000);
+    await waitForText(cdpAlice, 'Biểu đồ hoạt động 7 ngày gần nhất', 15000);
+    await new Promise((r) => setTimeout(r, 400));
+    await cdpAlice.screenshot('08_personal_home_overview.png');
 
     console.log(JSON.stringify({
       status: 'CHROME_E2E_SUCCESS',

@@ -122,13 +122,13 @@ export const IndependentVerify: React.FC = () => {
       <p className="mb-6 text-slate-600">Tải tài liệu PDF và file signature tương ứng để kiểm tra tính toàn vẹn của tài liệu và chữ ký.</p>
       {result?<div className="space-y-6"><div className="ui-card ui-card-body flex flex-wrap gap-4 items-center justify-between"><strong className="break-all">{verifiedFileName}</strong><button type="button" onClick={handleReset} className="ui-button"><RotateCcw size={16}/>Xác minh tài liệu khác</button></div><VerificationResultPanel result={result} documentTitle={verifiedFileName}/></div>:
       <form onSubmit={handleSubmit} className="ui-card ui-card-body verify-form">
-        <section className="form-section"><div className="form-section-header"><h2>Tài liệu PDF</h2>{pdfFile&&<button type="button" className="text-sm text-sky-700" onClick={()=>{invalidate();setPdfFile(null);}}>Đổi tệp khác</button>}</div>
+        <section className="form-section"><div className="form-section-header"><h2>Tài liệu PDF</h2>{pdfFile&&<button type="button" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700" onClick={()=>{invalidate();setPdfFile(null);}}>Đổi tệp khác</button>}</div>
           <FilePicker label="Chọn tệp PDF" accept=".pdf,application/pdf" file={pdfFile} onChange={file=>{if(!file){invalidate();setPdfFile(null);}else handlePdfSelect(file);}}/>
         </section>
         <section className="form-section"><div className="form-section-header"><h2>File signature</h2></div>
           <p className="text-sm text-slate-500">Sử dụng tệp signature-package.json được xuất sau khi ký tài liệu.</p>
           <FilePicker label="Chọn tệp JSON" accept=".json,application/json" file={packageFile} onChange={file=>{if(!file){invalidate();setPackageFile(null);}else handlePkgSelect(file);}}/>
-          {packageFile&&<button type="button" className="text-sm text-sky-700 justify-self-start" onClick={()=>{invalidate();setPackageFile(null);}}>Đổi tệp</button>}
+          {packageFile&&<button type="button" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 justify-self-start" onClick={()=>{invalidate();setPackageFile(null);}}>Đổi tệp</button>}
         </section>
         {error&&<p role="alert" className="ui-alert ui-alert-error">{error}</p>}
         <footer className="verify-actions gap-3"><button type="button" onClick={handleReset} disabled={isSubmitting} className="ui-button">Làm mới</button><button type="submit" disabled={isSubmitting||!pdfFile||!packageFile} className="ui-button ui-button-primary">{isSubmitting?<Loader2 size={17} className="animate-spin"/>:<Search size={17}/>} {isSubmitting?'Đang xác minh…':'Bắt đầu xác minh'}</button></footer>

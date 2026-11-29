@@ -70,7 +70,13 @@ export function Documents() {
   }, [offset]);
   useEffect(() => { void load(); }, [load]);
   return <div className="documents-page">
-    <header className="documents-heading"><h1>Tài liệu của tôi</h1></header>
+    <header className="documents-heading">
+      <div>
+        <h1>Tài liệu của tôi</h1>
+        <p className="text-xs text-slate-500 mt-1">Tải lên PDF chuẩn hóa, đóng dấu trực quan kèm QR đặt chỗ và ký số RSA-PSS 3072-bit.</p>
+      </div>
+      <span className="ui-badge ui-badge-primary hidden sm:inline-flex"><Lock size={13} /> Lưu trữ toàn vẹn SHA-256</span>
+    </header>
     <UploadPanel onSuccess={() => { if (offset) setOffset(0); else void load(); }} />
     <section className="document-register" aria-label="Danh sách tài liệu">
       <div className="register-heading"><h2>Kho tài liệu</h2><span className="ui-badge">{total} tài liệu</span></div>

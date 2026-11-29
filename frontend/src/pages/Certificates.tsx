@@ -116,9 +116,18 @@ export function Certificates({admin = false}: {admin?: boolean}) {
         if (!window.confirm(`Thu hồi chứng chỉ ${cert.serial}? Chữ ký sử dụng chứng chỉ này sẽ không đạt xác minh đầy đủ theo trạng thái hiện tại.`)) return;
         void act(async () => {await pkiApi.revoke(cert.id, 'USER_REQUEST'); if (mounted.current) setNotice('Đã thu hồi chứng chỉ');});
     };
-    return <div>
+    return <div className="space-y-6">
         {admin&&<AdminNav/>}
-        <header className="ui-page-header"><h1>{admin?'CA và danh tính':'Chứng chỉ của tôi'}</h1><div className="flex gap-2">{user?.role==='ADMIN'&&<Link className="ui-button" to={admin?'/certificates':'/admin/pki'}>{admin?'Chứng chỉ của tôi':'Quản trị CA'}</Link>}<button className={button} disabled={busy} onClick={()=>{void act(async()=>{});}}><RefreshCw size={16} className={busy?'animate-spin':''}/>Làm mới</button></div></header>
+        <header className="ui-page-header">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="certificate-icon"><BadgeCheck size={24}/></span>
+            <div className="min-w-0">
+              <h1>{admin?'CA và danh tính':'Chứng chỉ của tôi'}</h1>
+              <p className="text-xs text-slate-500 mt-1">{admin?'Quản trị Certificate Authority nội bộ và đối chiếu hồ sơ danh tính.':'Cấp phát, gia hạn, tải PEM và chứng minh sở hữu khóa chứng chỉ X.509.'}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">{user?.role==='ADMIN'&&<Link className="ui-button" to={admin?'/certificates':'/admin/pki'}>{admin?'Chứng chỉ của tôi':'Quản trị CA'}</Link>}<button className={button} disabled={busy} onClick={()=>{void act(async()=>{});}}><RefreshCw size={16} className={busy?'animate-spin':''}/>Làm mới</button></div>
+        </header>
         {error&&<p role="alert" className="ui-alert ui-alert-error mb-5">{error}</p>}
         {notice&&<p role="status" className="ui-alert ui-alert-success mb-5">{notice}</p>}
         {retry&&<div className="ui-card ui-card-body mb-6"><h2 className="font-semibold mb-3">Yêu cầu cấp đang chờ xác nhận</h2><div className="flex flex-wrap gap-2">

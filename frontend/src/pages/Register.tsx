@@ -77,16 +77,48 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
-      <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
-        {/* Header */}
-        <div className="text-center">
-          <div className="mx-auto w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600 mb-3 border border-sky-100">
-            <ShieldCheck className="w-7 h-7" />
+    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 bg-white">
+        {/* Left Trust Showcase */}
+        <div
+          className="hidden md:flex md:col-span-5 flex-col justify-between p-8 text-white relative overflow-hidden"
+          style={{ background: 'linear-gradient(155deg, #0f172a 0%, #1e293b 45%, #3730a3 100%)' }}
+        >
+          <div className="relative z-10 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-indigo-100">
+              <ShieldCheck className="w-4 h-4 text-emerald-300" />
+              DocSign Identity Onboarding
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white leading-snug">
+              Khởi tạo danh tính ký số an toàn
+            </h1>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Đăng ký tài khoản để tạo cặp khóa RSA-PSS 3072-bit ngay trên thiết bị, nhận chứng chỉ X.509 từ Private CA nội bộ và tham gia quy trình ký nhiều người.
+            </p>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Tạo tài khoản mới</h2>
 
+          <ul className="relative z-10 space-y-2.5 text-xs text-slate-200 pt-6 border-t border-white/15">
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" /> Băm mật khẩu chuẩn Argon2id
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-sky-400" /> Zero-Knowledge: Server không giữ Private Key
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-indigo-300" /> Nhật ký kiểm toán bất biến Hash-Chained
+            </li>
+          </ul>
         </div>
+
+        {/* Right Form Card */}
+        <div className="md:col-span-7 p-7 sm:p-10 space-y-5">
+          <div>
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 mb-3 border border-indigo-100 md:hidden">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Tạo tài khoản mới</h2>
+            <p className="text-xs text-slate-500 mt-1">Mật khẩu được băm bằng Argon2id và bảo vệ khóa riêng phía thiết bị.</p>
+          </div>
 
         {/* Alerts */}
         {errorMessage && (
@@ -225,11 +257,11 @@ export const Register: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-sm transition-all disabled:opacity-50"
+            className="ui-button ui-button-primary w-full py-2.5 text-sm"
           >
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 Đang xử lý đăng ký...
               </>
             ) : (
@@ -240,9 +272,10 @@ export const Register: React.FC = () => {
 
         <div className="text-center text-sm text-slate-500 pt-2 border-t border-slate-100">
           Đã có tài khoản?{' '}
-          <Link to="/login" className="font-semibold text-sky-600 hover:text-sky-700">
+          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
             Đăng nhập ngay
           </Link>
+        </div>
         </div>
       </div>
     </div>

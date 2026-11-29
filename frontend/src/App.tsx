@@ -6,6 +6,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Profile } from './pages/Profile';
+import { Home } from './pages/Home';
 import { Documents, DocumentDetail } from './pages/Documents';
 import { KeyManagement } from './pages/Keys';
 import { AdminOverview } from './pages/AdminOverview';
@@ -67,7 +68,7 @@ export const App: React.FC = () => {
                 path="/"
                 element={
                   <ProtectedRoute>
-                    <Documents />
+                    <Home />
                   </ProtectedRoute>
                 }
               />
