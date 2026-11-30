@@ -22,7 +22,7 @@
 - **Phase 3**: Zero-Trust Key Management (WebCrypto RSA-PSS 3072-bit / ECDSA P-256 sinh trực tiếp tại trình duyệt client, sao lưu PBKDF2 + AES-GCM, xác thực quyền sở hữu Proof-of-Possession).
 - **Phase 4**: Lõi ký số Detached Manifest (RFC 8785 JSON Canonicalization Scheme - JCS).
 - **Phase 5**: Động cơ xác minh đa chiều (Tính toàn vẹn SHA-256, chữ ký mật mã, trạng thái thu hồi khóa).
-- **Phase 6 - 10**: Chia sẻ qua QR Code, Audit Log chuỗi băm Merkle, bộ 28 bài kiểm thử an ninh chuyên sâu.
+- **Phase 6 - 10**: Audit Log chuỗi băm Merkle, bộ 28 bài kiểm thử an ninh chuyên sâu.
 
 ---
 
@@ -144,7 +144,3 @@ Verification limits are configurable via `.env`: `MAX_UPLOAD_BYTES` (default 20M
 
 Reports are application-generated snapshots, **not digitally signed or independently tamper-evident**. No CA/TSA validation or legal-identity assurance is provided. See [Phase 5 report](docs/phase5-report.md) for measured results and remaining browser/deployment limits.
 testuser@cyber.edu
-
-Phase6 final remediation uses an atomic SQLite writer transaction for share issuance, explicit UNKNOWN/UNVERIFIABLE UI labels, and share-list pagination. See [release evidence](docs/phase6-report.md) for current gates and the unresolved historical SIGXCPU false-rejection investigation. Parser defaults remain the pre-final baseline: wall10s / CPU6s / RSS256MiB / max2 workers; no further increase was used to pass tests.
-
-For a phone demo, keep signing/private APIs on localhost and use the optional public-only entry point. `bash scripts/start_public_demo.sh` defaults to LOCAL_DEMO on127.0.0.1:5174; LAN requires explicit DEMO_MODE=LAN_DEMO and a real DEMO_HOST. It exposes built QR pages/assets and public verify only, with access logs/proxy-header trust disabled. Do not bind the private backend or signer to LAN. Follow [mobile demo guide](docs/phase6-mobile-demo.md); HTTP LAN is unencrypted and only non-sensitive, user-authorized demo PDFs are appropriate. Browser/camera/real PDF demo remain NOT TESTED.

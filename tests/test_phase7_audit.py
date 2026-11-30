@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import threading
+from urllib.parse import quote
 
 import pytest
 from fastapi import HTTPException
@@ -188,7 +189,7 @@ def test_login_failure_does_not_retain_credentials(client, db_session):
 def test_untrusted_target_ids_preserve_404_and_are_discarded(client, db_session):
     auth = register_and_login_user(client, "invalid-id@cyber.edu")
     secret = "private-value-with-spaces " * 10
-    response = client.post("/api/v1/shares", json={"version_id": secret}, headers=auth["headers"])
+    response = client.post(f"/api/v1/keys/{quote(secret)}/revoke", headers=auth["headers"])
     assert response.status_code == 404
     response = client.post("/api/v1/keys/unknown%20private%20value/revoke", headers=auth["headers"])
     assert response.status_code == 404
@@ -212,10 +213,6 @@ def test_api_lifecycle_records_events_and_idor(client_p5, db_session):
     doc_id, version_id, pdf, _, _ = create_and_sign_document(client_p5, auth, key, private)
     response = client_p5.get(f"/api/v1/documents/{doc_id}/versions/{version_id}/verify", headers=auth["headers"])
     assert response.status_code == 200
-    share = client_p5.post("/api/v1/shares", json={"version_id": version_id, "label": "Private label"}, headers=auth["headers"])
-    assert share.status_code == 201
-    token = share.json()["share_url"].rsplit("/", 1)[1]
-    assert client_p5.get("/api/v1/verify/share/" + token).status_code == 200
     package = client_p5.get(f"/api/v1/documents/{doc_id}/versions/{version_id}/signature-package", headers=auth["headers"])
     assert package.status_code == 200
     independent = client_p5.post("/api/v1/verify/upload", files={"file": ("test.pdf", pdf, "application/pdf")},
@@ -228,14 +225,14 @@ def test_api_lifecycle_records_events_and_idor(client_p5, db_session):
     assert client_p5.post(f"/api/v1/keys/{key['id']}/revoke", headers=auth["headers"]).status_code == 200
     entries = db_session.scalars(select(AuditLog).order_by(AuditLog.id)).all()
     actions = [entry.action for entry in entries]
-    assert set(actions) >= {"USER_LOGIN", "KEY_GENERATE", "KEY_REVOKE", "DOCUMENT_UPLOAD", "DOCUMENT_SIGN", "DOCUMENT_VERIFY", "SHARE_QR", "ACCESS_DENIED_IDOR"}
+    assert set(actions) >= {"USER_LOGIN", "KEY_GENERATE", "KEY_REVOKE", "DOCUMENT_UPLOAD", "DOCUMENT_SIGN", "DOCUMENT_VERIFY", "ACCESS_DENIED_IDOR"}
     assert actions.count("KEY_REVOKE") == 1
     assert actions.count("ACCESS_DENIED_IDOR") == 2
     verification_entries = [json.loads(entry.details_json) for entry in entries if entry.action == "DOCUMENT_VERIFY"]
     assert {entry["verification_mode"] for entry in verification_entries} >= {"INTERNAL", "INDEPENDENT_DETACHED"}
     assert all(entry["summary_status"] == "VERIFIED" for entry in verification_entries)
     retained = " ".join(entry.details_json for entry in entries)
-    assert token not in retained and "Private label" not in retained and auth["headers"]["Authorization"] not in retained
+    assert auth["headers"]["Authorization"] not in retained
     assert verify_audit_chain(db_session).valid
 
 

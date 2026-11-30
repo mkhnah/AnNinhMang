@@ -6,7 +6,6 @@ from backend.app.models.key import PublicKey, SigningChallenge
 from backend.app.models.signature import Signature, SigningSession
 from backend.app.models.timestamp import SignatureTimestamp
 from backend.app.models.verification import VerificationEvent
-from backend.app.models.share import ShareToken
 from backend.app.models.audit import AuditLog, AuditChainState
 from backend.app.models.certificate import (CertificateAuthority, Certificate, IdentityReview,
     SignatureCertificateBinding, CertificateChallenge, CertificateOperation)
@@ -18,7 +17,7 @@ __all__ = [
     "PublicKey", "SigningChallenge",
     "Signature", "SigningSession",
     "SignatureTimestamp",
-    "VerificationEvent", "ShareToken", "AuditLog", "AuditChainState",
+    "VerificationEvent", "AuditLog", "AuditChainState",
     "CertificateAuthority", "Certificate", "IdentityReview", "SignatureCertificateBinding",
     "CertificateChallenge", "CertificateOperation"
 ]

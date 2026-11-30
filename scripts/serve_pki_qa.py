@@ -30,7 +30,7 @@ os.environ.update(DATABASE_URL=f'sqlite:///{root}/qa.db', PKI_ENABLED='true', DE
     CA_PRIVATE_KEY_PATH=str(root / 'ca/ca-key.pem'), CA_CERTIFICATE_PATH=str(root / 'ca/ca-cert.pem'),
     CA_PRIVATE_KEY_PASSWORD_FILE=str(secret), CA_PRIVATE_KEY_PASSWORD='', CA_TRUSTED_ROOT_SHA256=pin,
     CA_ADDITIONAL_TRUSTED_ROOT_SHA256='', LOCAL_STORAGE_PATH=str(repository / 'data/tmp/pki-qa' / root.name / 'storage'),
-    CORS_ORIGINS='http://localhost:5173', PUBLIC_APP_BASE_URL='http://localhost:5173', COOKIE_SECURE='false')
+    CORS_ORIGINS='http://localhost:5173', COOKIE_SECURE='false')
 from backend.app.main import app
 from backend.app.core.database import Base, engine, SessionLocal
 from backend.app.models.user import User

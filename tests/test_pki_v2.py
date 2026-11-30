@@ -37,7 +37,7 @@ def signed(client_p5, auth, pki, private_key):
     return key, doc, version, manifest, signature, pdf
 
 
-def test_v2_internal_export_upload_share_report(client_p5, auth, signed):
+def test_v2_internal_export_upload_report(client_p5, auth, signed):
     key, doc, version, manifest, sig, pdf = signed
     assert manifest['manifest_version'] == 2
     assert manifest['certificate_sha256'] == key['certificate']['fingerprint']
@@ -57,8 +57,6 @@ def test_v2_internal_export_upload_share_report(client_p5, auth, signed):
     report = client_p5.post('/api/v1/verify/report', json={'receipt_id': body['verification_receipt']}, headers=auth['headers'])
     assert report.status_code == 200, report.text
     assert report.json()['verification_result']['results']['certificate_chain'] == 'VALID'
-    share = client_p5.post('/api/v1/shares', json={'version_id': version}, headers=auth['headers'])
-    assert share.status_code == 201, share.text
 
 
 def test_certificate_public_and_detached_possession(client, auth, pki, private_key):
@@ -175,21 +173,6 @@ def test_submit_final_gate_rechecks_certificate_policy(client_p5, auth, pki, pri
     assert raced == [True]
     assert db_session.scalar(select(Signature.id)) is None
     assert db_session.scalar(select(SigningSession.is_used)) is False
-
-
-def test_share_gate_rechecks_revocation_and_public_output(client_p5, auth, signed, db_session, monkeypatch):
-    from backend.app.services.verification_service import VerificationService
-    key, doc, version, manifest, sig, pdf = signed
-    original = VerificationService.verify_shared
-    def race(db, version, signature, storage):
-        result = original(db,version,signature,storage)
-        with Session(db_session.get_bind()) as other:
-            other.execute(update(Certificate).where(Certificate.id==key['certificate']['id']).values(revoked_at=datetime.now(timezone.utc),revocation_reason='KEY_COMPROMISE'))
-            other.commit()
-        return result
-    monkeypatch.setattr(VerificationService,'verify_shared',race)
-    response = client_p5.post('/api/v1/shares',json={'version_id':version},headers=auth['headers'])
-    assert response.status_code in (409,422), response.text
 
 
 def test_signature_package_and_certificate_without_pdf(client_p5, auth, signed):

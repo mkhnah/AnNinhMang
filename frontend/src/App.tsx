@@ -12,7 +12,6 @@ import { AdminOverview } from './pages/AdminOverview';
 import { IndependentVerify } from './pages/Verify/IndependentVerify';
 import { Forbidden } from './pages/Forbidden';
 import { NotFound } from './pages/NotFound';
-import { PublicShare } from './pages/Verify/PublicShare';
 import { Dashboard } from './pages/Dashboard';
 import { Audit } from './pages/Audit';
 import { Certificates } from './pages/Certificates';
@@ -59,7 +58,6 @@ export const App: React.FC = () => {
               <Route path="/verify/users" element={<ProtectedRoute><UserLookup /></ProtectedRoute>} />
               <Route path="/certificates" element={<ProtectedRoute><Certificates key="owner" /></ProtectedRoute>} />
               <Route path="/admin/pki" element={<ProtectedRoute requiredRole="ADMIN"><Certificates key="admin" admin /></ProtectedRoute>} />
-              <Route path="/verify/share/:token" element={<PublicShare />} />
 
               {/* Protected User Routes */}
               <Route

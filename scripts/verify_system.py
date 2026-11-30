@@ -66,7 +66,6 @@ def main():
             "signatures",
             "signing_sessions",
             "verification_events",
-            "share_tokens",
             "alembic_version",
         }
         missing_tables = expected_tables - tables
@@ -81,7 +80,7 @@ def main():
 
         with engine.connect() as conn:
             alembic_rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-            rev_ok = alembic_rev in ["a4f000000004", "a5f000000005", "a6f000000006", "a7f000000007"]
+            rev_ok = alembic_rev in ["a4f000000004", "a5f000000005", "a6f000000006", "b0f000000010", "b1f000000011", "b2f000000012"]
             print_step("Alembic", "Migration Version ở Head", rev_ok, f"Current: {alembic_rev}")
 
             # Trigger check
@@ -91,12 +90,12 @@ def main():
                     text("SELECT name FROM sqlite_master WHERE type='trigger'")
                 ).fetchall()
             ]
-            trigger_ok = "version_immutable" in triggers and "share_token_immutable" in triggers
+            trigger_ok = "version_immutable" in triggers
             print_step(
                 "Trigger",
                 "SQLite Immutability Triggers",
                 trigger_ok,
-                "version_immutable & share_token_immutable",
+                "version_immutable",
             )
     else:
         all_passed = False
@@ -234,7 +233,6 @@ def main():
         print("   - Phase 3: Client-Side Key Management, Proof-of-Possession, AES-GCM Backup -> OK")
         print("   - Phase 4: Detached Manifest Signature Engine (RFC 8785 JCS, RSA-PSS 3072) -> OK")
         print("   - Phase 5: Independent Document Verification Engine & Cryptographic Trust Analysis -> OK")
-        print("   - Phase 6: Secure QR Sharing & Public Verification Hardening -> OK")
     else:
         print("⚠️ CÓ PHÂN HỆ CHƯA ĐẠT CHUẨN. Vui lòng kiểm tra lại các mục báo lỗi phía trên.")
 

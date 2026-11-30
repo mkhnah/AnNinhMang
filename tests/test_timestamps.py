@@ -48,7 +48,7 @@ def test_real_rfc3161_token_and_binding(tsa):
         verify_timestamp(token, base64.b64encode(secrets.token_bytes(384)).decode())
 
 
-def test_tsa_internal_pdf_signature_report_and_share(client_p5, auth, timestamped, db_session):
+def test_tsa_internal_pdf_signature_and_report(client_p5, auth, timestamped, db_session):
     key, doc, version, pdf, package = timestamped
     assert package['timestamp_token_b64']
     assert db_session.scalar(select(SignatureTimestamp.signature_id))
@@ -68,11 +68,6 @@ def test_tsa_internal_pdf_signature_report_and_share(client_p5, auth, timestampe
     assert signature['verified'] and signature['timestamp_trust'] == 'TRUSTED_TSA'
     report = client_p5.post('/api/v1/verify/report',json={'receipt_id':body['verification_receipt']},headers=auth['headers']).json()
     assert report['verification_result']['results']['trusted_timestamp'] == body['results']['trusted_timestamp']
-    share = client_p5.post('/api/v1/shares',json={'version_id':version},headers=auth['headers'])
-    assert share.status_code == 201, share.text
-    token = share.json()['share_url'].rsplit('/',1)[1]
-    public = client_p5.get('/api/v1/verify/share/'+token).json()
-    assert public['results']['results']['timestamp_trust_level'] == 'TRUSTED_TSA'
 
 
 @pytest.mark.parametrize('mutation',['token_signature','imprint','signer_pin','root_pin','future'])

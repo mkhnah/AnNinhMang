@@ -26,6 +26,7 @@ DETAIL_FIELDS = {
     "DOCUMENT_UPLOAD": {"document_id", "version_no", "file_size_bytes", "file_sha256"},
     "DOCUMENT_SIGN": {"key_id", "signature_id", "manifest_sha256"},
     "DOCUMENT_VERIFY": {"verification_id", "verification_mode", "summary_status", "cryptographic_validity", "document_integrity"},
+    # Retained for read/verify compatibility with historical audit chains.
     "SHARE_QR": {"version_id", "expires_in_days"},
     "SHARE_REVOKE": set(),
     "ACCESS_DENIED_IDOR": {"reason"},
