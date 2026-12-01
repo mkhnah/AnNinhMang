@@ -120,8 +120,8 @@ def issue_timestamp(signature_b64, db=None):
                 descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(descriptor, 'wb') as stream:
                     stream.write(value)
-            # A random 159-bit serial avoids shared serial files and cross-worker races.
-            (path / 'serial').write_text(format(secrets.randbits(159) or 1, 'X'))
+            # OpenSSL reads whole hexadecimal bytes. Pad the random 159-bit serial to 20 bytes.
+            (path / 'serial').write_text(f'{secrets.randbits(159) or 1:040X}')
             (path / 'request.der').write_bytes(_run(['ts','-query','-digest',hashlib.sha256(signature).hexdigest(),'-sha256','-cert']))
             config = '\n'.join(['[tsa]', 'default_tsa = signer', '[signer]',
                 'serial = ' + str(path / 'serial'), 'signer_cert = ' + str(path / 'cert.pem'),

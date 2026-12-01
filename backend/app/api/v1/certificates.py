@@ -8,11 +8,14 @@ from backend.app.core.database import get_db
 from backend.app.crypto.certificates import load_ca
 from backend.app.models.certificate import CertificateAuthority
 from backend.app.models.enums import UserRole
+from backend.app.models.group import Group
+from backend.app.models.group_signature import GroupSigningKey
 from backend.app.schemas.certificate import (
     CertificateChallengeRequest, CertificateChallengeResponse, CertificatePage,
     CertificateProofRequest, CertificateResponse, CertificateRevokeRequest,
 )
-from backend.app.services import certificate_service
+from backend.app.schemas.group_signature import GroupCredentialResponse
+from backend.app.services import certificate_service, group_credentials, group_service
 
 
 router = APIRouter(prefix="/certificates", tags=["Certificates"], dependencies=[Depends(verify_csrf)])
@@ -35,6 +38,19 @@ def mine(response: Response, limit: int = Query(20, ge=1, le=100), offset: int =
          user=Depends(get_current_user), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     return certificate_service.list_certificates(db, user.id, limit, offset, key_id)
+
+
+@router.get("/groups", response_model=list[GroupCredentialResponse])
+def my_group_certificates(response: Response, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    rows = db.execute(
+        select(Group, GroupSigningKey)
+        .join(group_service.GroupMember, group_service.active_membership(Group.id, user.id))
+        .join(GroupSigningKey, GroupSigningKey.group_id == Group.id)
+        .order_by(GroupSigningKey.retired_at.is_(None).desc(), GroupSigningKey.created_at.desc())
+        .limit(100)
+    ).all()
+    return [group_credentials.credential_response(group, key) for group, key in rows]
 
 
 @router.get("/{certificate_id}", response_model=CertificateResponse)
@@ -82,3 +98,18 @@ def admin_certificates(response: Response, user_id: str | None = Query(None, max
                        db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     return certificate_service.list_certificates(db, user_id, limit, offset)
+
+
+@admin_router.get("/group-certificates", response_model=list[GroupCredentialResponse])
+def admin_group_certificates(response: Response, group_id: str | None = Query(None, max_length=36),
+                             limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=2**63-1),
+                             db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    query = select(Group, GroupSigningKey).join(GroupSigningKey, GroupSigningKey.group_id == Group.id)
+    if group_id:
+        query = query.where(GroupSigningKey.group_id == group_id)
+    rows = db.execute(
+        query.order_by(GroupSigningKey.retired_at.is_(None).desc(), GroupSigningKey.created_at.desc())
+        .limit(limit).offset(offset)
+    ).all()
+    return [group_credentials.credential_response(group, key) for group, key in rows]

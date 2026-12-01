@@ -23,7 +23,7 @@ DETAIL_FIELDS = {
     "USER_LOGIN": {"reason", "http_status"},
     "KEY_GENERATE": {"algorithm", "fingerprint"},
     "KEY_REVOKE": {"fingerprint"},
-    "DOCUMENT_UPLOAD": {"document_id", "version_no", "file_size_bytes", "file_sha256"},
+    "DOCUMENT_UPLOAD": {"document_id", "version_no", "file_size_bytes", "file_sha256", "group_id", "key_id", "manifest_sha256"},
     "DOCUMENT_SIGN": {"key_id", "signature_id", "manifest_sha256"},
     "DOCUMENT_VERIFY": {"verification_id", "verification_mode", "summary_status", "cryptographic_validity", "document_integrity"},
     # Retained for read/verify compatibility with historical audit chains.
@@ -38,8 +38,19 @@ DETAIL_FIELDS = {
     "IDENTITY_REVIEW": {"outcome"},
     "CA_ROTATE": {"fingerprint"},
     "CA_COMPROMISED": {"fingerprint"},
+    "GROUP_CREATED": set(),
+    "GROUP_ADMISSION_CREATED": {"group_id", "user_id"},
+    "GROUP_ADMISSION_DECIDED": {"group_id", "user_id", "decision"},
+    "GROUP_MEMBER_REMOVED": {"user_id"},
+    "GROUP_SIGN_GRANTED": {"user_id", "grant_id"},
+    "GROUP_SIGN_REVOKED": {"user_id", "grant_id"},
+    "GROUP_SIGNING_KEY_ISSUED": {"group_key_id", "fingerprint"},
+    "GROUP_DOCUMENT_SIGNED": {"group_id", "grant_id", "group_key_id", "key_id", "manifest_sha256"},
+    "GROUP_FOLDER_DELETED": {"group_id"},
+    "GROUP_DOCUMENT_DELETED": {"group_id"},
 }
 ENUM_VALUES = {
+    "decision": {"ACCEPTED", "REJECTED"},
     "outcome": {"APPROVED", "REJECTED", "VALID", "INVALID", "POSSESSION_VERIFIED"},
     "algorithm": {"RSA-PSS-3072"},
     "reason": {"INVALID_CREDENTIALS", "LOCKED", "DISABLED", "OWNER_MISMATCH", "RESOURCE_UNAVAILABLE", "ROLE_REQUIRED"},
@@ -48,7 +59,8 @@ ENUM_VALUES = {
     "cryptographic_validity": {"VALID", "INVALID", "UNVERIFIABLE"},
     "document_integrity": {"UNCHANGED", "TAMPERED", "UNKNOWN"},
 }
-TARGET_TYPES = {"USER", "KEY", "CHALLENGE", "DOCUMENT", "VERSION", "SIGNING_SESSION", "SHARE", "VERIFICATION", "CERTIFICATE", "CA", "IDENTITY_REVIEW"}
+TARGET_TYPES = {"USER", "KEY", "CHALLENGE", "DOCUMENT", "VERSION", "SIGNING_SESSION", "SHARE", "VERIFICATION",
+                "CERTIFICATE", "CA", "IDENTITY_REVIEW", "GROUP", "GROUP_ADMISSION", "GROUP_FOLDER"}
 USER_AGENTS = ("Firefox", "Edg", "Chrome", "Safari")
 
 

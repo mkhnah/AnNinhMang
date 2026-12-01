@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, FileText, KeyRound, BadgeCheck, ScanLine, LayoutDashboard, LogOut, Menu, X, UserRound } from 'lucide-react';
+import { ShieldCheck, FileText, KeyRound, BadgeCheck, ScanLine, LayoutDashboard, LogOut, Menu, X, UserRound, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function Navbar() {
@@ -11,12 +11,12 @@ export function Navbar() {
   const [error, setError] = useState('');
   useEffect(() => {setOpen(false);}, [location.pathname]);
   const links = [
-    ...(user ? [{to:'/', label:'Tài liệu', icon:FileText}, {to:'/keys', label:'Khóa ký', icon:KeyRound}, {to:'/certificates', label:'Chứng chỉ', icon:BadgeCheck}] : []),
+    ...(user ? [{to:'/', label:'Tài liệu', icon:FileText}, {to:'/groups', label:'Nhóm', icon:Users}, {to:'/keys', label:'Khóa ký', icon:KeyRound}, {to:'/certificates', label:'Chứng chỉ', icon:BadgeCheck}] : []),
     {to:'/verify', label:'Xác minh', icon:ScanLine},
     ...(user?.role === 'ADMIN' ? [{to:'/admin/dashboard', label:'Quản trị', icon:LayoutDashboard}] : []),
   ];
   const items = links.map(({to,label,icon:Icon}) => <NavLink key={to} to={to} end={to === '/'}
-    className={({isActive}) => 'app-nav-link ' + (isActive || (to === '/' && location.pathname.startsWith('/documents')) || (to === '/admin/dashboard' && location.pathname.startsWith('/admin')) ? 'is-active' : '')}>
+    className={({isActive}) => 'app-nav-link ' + (isActive || (to === '/' && location.pathname.startsWith('/documents')) || (to === '/groups' && location.pathname.startsWith('/groups')) || (to === '/admin/dashboard' && location.pathname.startsWith('/admin')) ? 'is-active' : '')}>
     <Icon size={18} aria-hidden="true" /><span>{label}</span>
   </NavLink>);
   const signOut = async () => {try {await logout(); navigate('/login');} catch {setError('Không thể đăng xuất.');}};

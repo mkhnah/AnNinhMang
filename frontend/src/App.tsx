@@ -7,6 +7,9 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Profile } from './pages/Profile';
 import { Documents, DocumentDetail } from './pages/Documents';
+import { GroupsPage } from './pages/Groups/GroupsPage';
+import { GroupDetailPage } from './pages/Groups/GroupDetailPage';
+import { GroupUploadPage } from './pages/Groups/GroupUploadPage';
 import { KeyManagement } from './pages/Keys';
 import { AdminOverview } from './pages/AdminOverview';
 import { IndependentVerify } from './pages/Verify/IndependentVerify';
@@ -87,6 +90,9 @@ export const App: React.FC = () => {
 
               <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
               <Route path="/documents/:id" element={<ProtectedRoute><DocumentDetail /></ProtectedRoute>} />
+              <Route path="/groups" element={<ProtectedRoute><GroupsPage /></ProtectedRoute>} />
+              <Route path="/groups/upload" element={<ProtectedRoute><GroupUploadPage /></ProtectedRoute>} />
+              <Route path="/groups/:groupId" element={<ProtectedRoute><GroupDetailPage /></ProtectedRoute>} />
 
               {/* Admin Protected Routes */}
               <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="ADMIN"><Dashboard /></ProtectedRoute>} />

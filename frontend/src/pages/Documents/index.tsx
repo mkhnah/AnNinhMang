@@ -63,7 +63,7 @@ export function Documents() {
   }, [offset]);
   useEffect(() => { void load(); }, [load]);
   return <div className="documents-page">
-    <header className="documents-heading"><h1>Tài liệu của tôi</h1></header>
+    <header className="documents-heading"><h1>Tài liệu của tôi</h1><Link className="ui-button" to="/groups/upload">Tải PDF lên nhóm</Link></header>
     <UploadPanel onSuccess={() => { if (offset) setOffset(0); else void load(); }} />
     <section className="document-register" aria-label="Danh sách tài liệu">
       <div className="register-heading"><h2>Kho tài liệu</h2><span className="ui-badge">{total} tài liệu</span></div>

@@ -3,6 +3,7 @@ from enum import Enum
 from typing import List, Optional, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.app.schemas.group_signature import GroupSignaturePackage, GroupSignaturePackageV2
 from backend.app.schemas.signature import SignedManifest, SignedManifestV2, Manifest
 
 
@@ -135,6 +136,11 @@ class SignaturePackageV2(SignaturePackage):
 def parse_package(value):
     if not isinstance(value, dict) or type(value.get('package_version')) is not int:
         raise ValueError('Invalid package version')
+    fmt = value.get('signature_format')
+    if fmt == 'DETACHED_GROUP_JCS_V1':
+        return GroupSignaturePackage.model_validate(value)
+    if fmt == 'DETACHED_GROUP_JCS_V2':
+        return GroupSignaturePackageV2.model_validate(value)
     return (SignaturePackageV2 if value.get('package_version') == 2 else SignaturePackage).model_validate(value)
 
 
@@ -188,6 +194,41 @@ class SixDimensionalResults(BaseModel):
     )
 
 
+class GroupEvidenceCheck(BaseModel):
+    status: Literal['VALID', 'INVALID', 'UNVERIFIABLE', 'ABSENT']
+    user_id: Optional[str] = None
+    user_name: Optional[str] = None
+    key_id: Optional[str] = None
+    key_fingerprint: Optional[str] = None
+    key_status: Literal['ACTIVE', 'REVOKED', 'UNKNOWN'] = 'UNKNOWN'
+    grant_id: Optional[str] = None
+    grant_status: Optional[Literal['ACTIVE', 'REVOKED', 'UNKNOWN']] = None
+    signed_at: Optional[datetime] = None
+
+
+class GroupVerificationDetails(BaseModel):
+    signing_status: Literal['PENDING_GROUP_SIGNATURE', 'SIGNED', 'INCONSISTENT']
+    group_id: str
+    group_name: Optional[str] = None
+    group_key_id: Optional[str] = None
+    document_id: Optional[str] = None
+    document_title: Optional[str] = None
+    document_version_id: Optional[str] = None
+    certificate_sha256: Optional[str] = None
+    certificate_subject: Optional[str] = None
+    certificate_group_id: Optional[str] = None
+    uploader_id: Optional[str] = None
+    uploader_name: Optional[str] = None
+    actor_id: Optional[str] = None
+    actor_name: Optional[str] = None
+    grant_id: Optional[str] = None
+    grant_status: Optional[Literal['ACTIVE', 'REVOKED', 'UNKNOWN']] = None
+    upload_signature: Optional[GroupEvidenceCheck] = None
+    approval_signature: Optional[GroupEvidenceCheck] = None
+    group_signature_status: Literal['VALID', 'INVALID', 'UNVERIFIABLE', 'ABSENT']
+    signed_at: Optional[datetime] = None
+
+
 class VerificationResultResponse(BaseModel):
     """
     Multi-dimensional Verification Result Response.
@@ -215,6 +256,7 @@ class VerificationResultResponse(BaseModel):
     signature_format: str = Field("DETACHED_JCS_V1", description="Định dạng chữ ký số")
 
     warnings: List[str] = Field(default_factory=list, description="Danh sách cảnh báo an ninh và giới hạn tin cậy")
+    group_verification: Optional[GroupVerificationDetails] = None
 
     model_config = ConfigDict(from_attributes=True)
 

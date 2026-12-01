@@ -7,7 +7,7 @@ from sqlalchemy import select, func
 from backend.app.auth.dependencies import get_current_user, verify_csrf
 from backend.app.core.database import get_db
 from backend.app.core.config import settings
-from backend.app.models.document import Document, DocumentVersion
+from backend.app.models.document import Document, DocumentVersion, personal_document_scope
 from backend.app.schemas.document import DocumentResponse, DocumentList, VersionResponse, UploadResponse
 from backend.app.services.document_service import create_version, owned_document, owned_version, verified_file, lock_version
 from backend.app.storage.local import LocalStorageService
@@ -36,7 +36,7 @@ def upload_document(file: UploadFile = File(...), title: str | None = Form(None,
 
 @router.get('', response_model=DocumentList)
 def list_documents(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), user=Depends(get_current_user), db=Depends(get_db)):
-    predicate = Document.owner_id == user.id
+    predicate = personal_document_scope(user.id)
     return {'items': db.scalars(select(Document).where(predicate).order_by(Document.updated_at.desc(), Document.id).limit(limit).offset(offset)).all(),
             'total': db.scalar(select(func.count()).select_from(Document).where(predicate)), 'limit': limit, 'offset': offset}
 
@@ -78,7 +78,15 @@ def ready(document_id: UUID, version_id: UUID, user=Depends(get_current_user), d
 @router.get('/{document_id}/versions/{version_id}/download')
 def download(document_id: UUID, version_id: UUID, user=Depends(get_current_user), db=Depends(get_db), storage=Depends(get_storage)):
     version = owned_version(db, document_id, version_id, user.id)
-    source = verified_file(storage, version)
+    return download_response(storage, version)
+
+
+def download_response(storage, version):
+    return pdf_response(storage, version, f'document-{version.document_id}-v{version.version_no}.pdf')
+
+
+def pdf_response(storage, stored_pdf, generated_filename):
+    source = verified_file(storage, stored_pdf)
 
     def chunks():
         try:
@@ -89,7 +97,7 @@ def download(document_id: UUID, version_id: UUID, user=Depends(get_current_user)
 
     # Server-generated attachment name, no user-supplied header interpolation.
     return StreamingResponse(chunks(), media_type='application/pdf', background=BackgroundTask(source.close), headers={
-        'Content-Disposition': f'attachment; filename="document-{version.document_id}-v{version.version_no}.pdf"',
-        'Content-Length': str(version.file_size_bytes), 'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': f'attachment; filename="{generated_filename}"',
+        'Content-Length': str(stored_pdf.file_size_bytes), 'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'private, no-store',
     })

@@ -139,6 +139,22 @@ def prepare_for_user(db, user_id, public):
         raise HTTPException(503, 'PKI_CERTIFICATE_SIGNING_FAILED') from None
 
 
+def issuance_authority(db, ca):
+    ca_pem = ca.certificate.public_bytes(serialization.Encoding.PEM).decode()
+    issuer = db.scalar(select(CertificateAuthority).where(CertificateAuthority.fingerprint == ca.fingerprint)
+                       .with_for_update().execution_options(populate_existing=True))
+    if issuer is None:
+        issuer = CertificateAuthority(id=str(uuid.uuid4()), fingerprint=ca.fingerprint, certificate_pem=ca_pem,
+            subject=ca.certificate.subject.rfc4514_string(), not_before=ca.certificate.not_valid_before_utc,
+            not_after=ca.certificate.not_valid_after_utc)
+        db.add(issuer)
+        db.flush()
+    elif (not issuer.issuance_enabled or issuer.trust_status != "TRUSTED"
+          or issuer.compromised_at is not None or issuer.certificate_pem != ca_pem):
+        raise HTTPException(409, "CA_ISSUANCE_UNAVAILABLE")
+    return issuer
+
+
 def persist_certificate(db, user_id, key_id, candidate, operation):
     """Caller holds the SQLite writer through its conditional nonce UPDATE."""
     ca, leaf = candidate[:2]
@@ -169,23 +185,8 @@ def persist_certificate(db, user_id, key_id, candidate, operation):
     check_issuance_quota(db, user_id)
     if not leaf.not_valid_before_utc <= now < leaf.not_valid_after_utc:
         raise HTTPException(409, "CERTIFICATE_CANDIDATE_EXPIRED")
-    ca_pem = ca.certificate.public_bytes(serialization.Encoding.PEM).decode()
-    issuer = db.execute(select(CertificateAuthority.id, CertificateAuthority.certificate_pem,
-        CertificateAuthority.issuance_enabled, CertificateAuthority.trust_status, CertificateAuthority.compromised_at
-    ).where(CertificateAuthority.fingerprint == ca.fingerprint)).first()
-    if issuer is None:
-        record = CertificateAuthority(id=str(uuid.uuid4()), fingerprint=ca.fingerprint, certificate_pem=ca_pem,
-            subject=ca.certificate.subject.rfc4514_string(), not_before=ca.certificate.not_valid_before_utc,
-            not_after=ca.certificate.not_valid_after_utc)
-        db.add(record)
-        db.flush()
-        issuer_id = record.id
-    else:
-        if (not issuer.issuance_enabled or issuer.trust_status != "TRUSTED"
-                or issuer.compromised_at is not None or issuer.certificate_pem != ca_pem):
-            raise HTTPException(409, "CA_ISSUANCE_UNAVAILABLE")
-        issuer_id = issuer.id
-    cert = Certificate(id=str(uuid.uuid4()), key_id=key_id, user_id=user_id, ca_id=issuer_id,
+    issuer = issuance_authority(db, ca)
+    cert = Certificate(id=str(uuid.uuid4()), key_id=key_id, user_id=user_id, ca_id=issuer.id,
         serial=format(leaf.serial_number, "x"), fingerprint=fingerprint(leaf),
         certificate_pem=leaf.public_bytes(serialization.Encoding.PEM).decode(), subject=leaf.subject.rfc4514_string(),
         not_before=leaf.not_valid_before_utc, not_after=leaf.not_valid_after_utc, issued_at=now, identity_review_id=review_id)

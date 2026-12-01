@@ -4,6 +4,9 @@ export const auditActions = [
   'USER_LOGIN', 'KEY_GENERATE', 'KEY_REVOKE', 'DOCUMENT_UPLOAD', 'DOCUMENT_SIGN',
   'DOCUMENT_VERIFY', 'ACCESS_DENIED_IDOR', 'ACCESS_DENIED_ROLE',
   'CERTIFICATE_ISSUE', 'CERTIFICATE_RENEW', 'CERTIFICATE_REVOKE', 'CERTIFICATE_VERIFY', 'IDENTITY_REVIEW', 'CA_ROTATE', 'CA_COMPROMISED',
+  'GROUP_CREATED', 'GROUP_ADMISSION_CREATED', 'GROUP_ADMISSION_DECIDED', 'GROUP_MEMBER_REMOVED',
+  'GROUP_SIGN_GRANTED', 'GROUP_SIGN_REVOKED', 'GROUP_SIGNING_KEY_ISSUED', 'GROUP_DOCUMENT_SIGNED',
+  'GROUP_FOLDER_DELETED', 'GROUP_DOCUMENT_DELETED',
 ] as const;
 
 export const actionLabels: Record<string, string> = {
@@ -13,6 +16,10 @@ export const actionLabels: Record<string, string> = {
   DOCUMENT_UPLOAD: 'Tải lên tài liệu', DOCUMENT_SIGN: 'Ký tài liệu', DOCUMENT_VERIFY: 'Xác minh tài liệu',
   SHARE_QR: 'Chia sẻ QR (cũ)', SHARE_REVOKE: 'Thu hồi chia sẻ (cũ)',
   ACCESS_DENIED_IDOR: 'Chặn truy cập tài nguyên', ACCESS_DENIED_ROLE: 'Chặn truy cập theo vai trò',
+  GROUP_CREATED: 'Tạo nhóm', GROUP_ADMISSION_CREATED: 'Tạo lời mời / yêu cầu nhóm', GROUP_ADMISSION_DECIDED: 'Quyết định gia nhập nhóm',
+  GROUP_MEMBER_REMOVED: 'Rời / loại thành viên nhóm', GROUP_SIGN_GRANTED: 'Cấp quyền ký nhóm', GROUP_SIGN_REVOKED: 'Thu hồi quyền ký nhóm',
+  GROUP_SIGNING_KEY_ISSUED: 'Cấp chứng thư ký nhóm', GROUP_DOCUMENT_SIGNED: 'Ký đại diện nhóm',
+  GROUP_FOLDER_DELETED: 'Xóa thư mục nhóm', GROUP_DOCUMENT_DELETED: 'Xóa tài liệu nhóm',
 };
 
 export const verificationLabels: Record<string, string> = {

@@ -45,6 +45,41 @@ export interface SixDimensionalResults {
     timestamp_trust_level: TimestampTrustLevel;
 }
 
+export interface GroupEvidenceCheck {
+    status: 'VALID' | 'INVALID' | 'UNVERIFIABLE' | 'ABSENT';
+    user_id?: string | null;
+    user_name?: string | null;
+    key_id?: string | null;
+    key_fingerprint?: string | null;
+    key_status?: 'ACTIVE' | 'REVOKED' | 'UNKNOWN';
+    grant_id?: string | null;
+    grant_status?: 'ACTIVE' | 'REVOKED' | 'UNKNOWN' | null;
+    signed_at?: string | null;
+}
+
+export interface GroupVerificationDetails {
+    signing_status: 'PENDING_GROUP_SIGNATURE' | 'SIGNED' | 'INCONSISTENT';
+    group_id: string;
+    group_name?: string | null;
+    group_key_id?: string | null;
+    document_id?: string | null;
+    document_title?: string | null;
+    document_version_id?: string | null;
+    certificate_sha256?: string | null;
+    certificate_subject?: string | null;
+    certificate_group_id?: string | null;
+    uploader_id?: string | null;
+    uploader_name?: string | null;
+    actor_id?: string | null;
+    actor_name?: string | null;
+    grant_id?: string | null;
+    grant_status?: 'ACTIVE' | 'REVOKED' | 'UNKNOWN' | null;
+    upload_signature?: GroupEvidenceCheck | null;
+    approval_signature?: GroupEvidenceCheck | null;
+    group_signature_status: 'VALID' | 'INVALID' | 'UNVERIFIABLE' | 'ABSENT';
+    signed_at?: string | null;
+}
+
 export interface VerificationResultResponse {
     verification_id: string;
     verification_receipt?: string | null;
@@ -62,6 +97,7 @@ export interface VerificationResultResponse {
     signature_algorithm: string;
     signature_format: string;
     warnings: string[];
+    group_verification?: GroupVerificationDetails | null;
 }
 
 export interface SignaturePackage {

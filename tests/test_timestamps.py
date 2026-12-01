@@ -37,7 +37,9 @@ def timestamped(client_p5, auth, tsa, private_key):
     return key, doc, version, pdf, package
 
 
-def test_real_rfc3161_token_and_binding(tsa):
+@pytest.mark.parametrize('serial_seed', [1, 16])
+def test_real_rfc3161_token_and_binding(tsa, monkeypatch, serial_seed):
+    monkeypatch.setattr(timestamp_service.secrets, 'randbits', lambda _bits: serial_seed)
     signature = base64.b64encode(secrets.token_bytes(384)).decode()
     token = issue_timestamp(signature)
     proof = verify_timestamp(token, signature)

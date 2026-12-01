@@ -1,9 +1,11 @@
 import api from './client';
-import { CertificateDto, IdentityReview, PkiResult, Authority } from '../types/pki';
+import { CertificateDto, GroupCredentialDto, IdentityReview, PkiResult, Authority } from '../types/pki';
 export const pkiApi = {
     certificatesForKey: async (keyId: string) => (await api.get<{items:CertificateDto[]}>('/certificates/me', {params:{key_id:keyId,limit:100}})).data.items,
     certificates: async (admin = false, offset = 0, userId = '') => (await api.get<{ items: CertificateDto[]; total: number }>(
         admin ? '/admin/pki/certificates' : '/certificates/me', { params: { limit: 20, offset, ...(userId ? {user_id: userId} : {}) } })).data,
+    groupCertificates: async (admin = false) => (await api.get<GroupCredentialDto[]>(
+        admin ? '/admin/pki/group-certificates' : '/certificates/groups')).data,
     challenge: async (keyId: string, certificateId?: string) => (await api.post<{challenge_id: string; payload: Record<string, string | number | null>}>(
         '/certificates/challenge', {key_id: keyId, purpose: certificateId ? 'RENEW_CERT' : 'ISSUE_CERT', certificate_id: certificateId || null})).data,
     issue: async (path: string, body: unknown) => (await api.post<CertificateDto>(path, body)).data,

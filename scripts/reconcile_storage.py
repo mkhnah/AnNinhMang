@@ -9,6 +9,7 @@ from sqlalchemy import select
 from backend.app.core.database import SessionLocal
 from backend.app.core.config import settings
 from backend.app.models.document import DocumentVersion
+from backend.app.models.group_upload import GroupUpload
 from backend.app.storage.local import LocalStorageService
 
 
@@ -32,7 +33,8 @@ def reconcile(storage, versions):
 def main():
     storage=LocalStorageService(settings.LOCAL_STORAGE_PATH)
     with SessionLocal() as db:
-        print(json.dumps(reconcile(storage,db.scalars(select(DocumentVersion)).all()),indent=2))
+        references = [*db.scalars(select(DocumentVersion)), *db.scalars(select(GroupUpload))]
+        print(json.dumps(reconcile(storage,references),indent=2))
 
 
 if __name__=='__main__':main()

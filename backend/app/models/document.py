@@ -1,8 +1,9 @@
 import uuid
 from enum import Enum
-from sqlalchemy import Column, String, Integer, BigInteger, DateTime, ForeignKey, Enum as SAEnum, UniqueConstraint, CheckConstraint, event, DDL
+from sqlalchemy import Column, String, Integer, BigInteger, DateTime, ForeignKey, Enum as SAEnum, UniqueConstraint, CheckConstraint, and_, exists, event, DDL
 from sqlalchemy.orm import relationship
 from backend.app.core.database import Base
+from backend.app.models.group import GroupDocument
 from backend.app.models.user import utc_now
 
 
@@ -46,21 +47,35 @@ class DocumentVersion(Base):
     storage_key = Column(String(200), nullable=False, unique=True)
     file_size_bytes = Column(BigInteger, nullable=False)
     state = Column(SAEnum(VersionState, native_enum=False, create_constraint=True), nullable=False, default=VersionState.DRAFT)
+    uploaded_by = Column(String(36), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     locked_at = Column(DateTime(timezone=True), nullable=True)
     document = relationship('Document', back_populates='versions')
     signature = relationship('Signature', back_populates='version', uselist=False)
+    upload_signature = relationship('GroupUploadSignature', uselist=False)
 
 
-# Also protect bulk/raw SQL updates. Phase 4 permits DRAFT -> READY_TO_SIGN, and READY_TO_SIGN -> SIGNED only if signature exists.
+def personal_document_scope(user_id):
+    return and_(Document.owner_id == user_id, ~exists().where(GroupDocument.document_id == Document.id))
+
+
+# Personal and group versions require evidence from their own signing flow.
 IMMUTABILITY_SQL = """CREATE TRIGGER version_immutable BEFORE UPDATE ON document_versions
 WHEN NEW.id IS NOT OLD.id OR NEW.document_id IS NOT OLD.document_id
  OR NEW.version_no IS NOT OLD.version_no OR NEW.file_sha256 IS NOT OLD.file_sha256
  OR NEW.storage_key IS NOT OLD.storage_key OR NEW.file_size_bytes IS NOT OLD.file_size_bytes
  OR NEW.original_filename IS NOT OLD.original_filename OR NEW.created_at IS NOT OLD.created_at
+ OR (OLD.uploaded_by IS NOT NULL AND NEW.uploaded_by IS NOT OLD.uploaded_by)
  OR (OLD.state != NEW.state AND NOT (
      (OLD.state = 'DRAFT' AND NEW.state = 'READY_TO_SIGN')
-     OR (OLD.state = 'READY_TO_SIGN' AND NEW.state = 'SIGNED' AND EXISTS (SELECT 1 FROM signatures WHERE version_id = NEW.id))
+     OR (OLD.state = 'READY_TO_SIGN' AND NEW.state = 'SIGNED' AND (
+         (NOT EXISTS (SELECT 1 FROM group_documents WHERE document_id = NEW.document_id)
+          AND EXISTS (SELECT 1 FROM signatures WHERE version_id = NEW.id))
+         OR EXISTS (SELECT 1 FROM group_signatures s
+                    JOIN group_documents d ON d.document_id = NEW.document_id
+                    JOIN group_folders f ON f.id = d.folder_id AND f.group_id = s.group_id
+                    WHERE s.version_id = NEW.id)
+     ))
  ))
  OR (OLD.locked_at IS NOT NULL AND NEW.locked_at IS NOT OLD.locked_at)
 BEGIN SELECT RAISE(ABORT, 'Immutable version or invalid transition'); END"""

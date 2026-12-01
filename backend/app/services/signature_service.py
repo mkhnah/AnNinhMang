@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from backend.app.crypto.jcs import canonicalize
-from backend.app.models.document import Document, DocumentVersion, VersionState
+from backend.app.models.document import Document, DocumentVersion, VersionState, personal_document_scope
 from backend.app.models.enums import KeyStatus
 from backend.app.models.key import PublicKey
 from backend.app.models.signature import Signature, SigningSession
@@ -60,7 +60,7 @@ class SignatureService:
 
         # 1. Ownership & Document Existence Check (IDOR defense: return 404)
         doc = db.scalar(
-            select(Document).where(Document.id == document_id, Document.owner_id == user_id)
+            select(Document).where(Document.id == document_id, personal_document_scope(user_id))
         )
         if not doc:
             log_access_denied(db, user_id, "DOCUMENT", document_id, reason="RESOURCE_UNAVAILABLE")
@@ -236,7 +236,7 @@ class SignatureService:
             )
 
         doc = db.scalar(
-            select(Document).where(Document.id == version.document_id, Document.owner_id == user_id)
+            select(Document).where(Document.id == version.document_id, personal_document_scope(user_id))
         )
         if not doc:
             log_access_denied(db, user_id, "DOCUMENT", version.document_id)
@@ -461,7 +461,7 @@ class SignatureService:
                         PublicKey.algorithm == req.manifest.algorithm,
                     ).exists(),
                     select(DocumentVersion.id).join(Document, Document.id == DocumentVersion.document_id).where(
-                        DocumentVersion.id == version.id, Document.owner_id == user_id,
+                        DocumentVersion.id == version.id, personal_document_scope(user_id),
                         DocumentVersion.state == VersionState.READY_TO_SIGN,
                         DocumentVersion.file_sha256 == actual_sha256,
                         ~select(Signature.id).where(Signature.version_id == version.id).exists(),
@@ -541,7 +541,7 @@ class SignatureService:
         version_id: str
     ) -> SignatureResponse:
         doc = db.scalar(
-            select(Document).where(Document.id == document_id, Document.owner_id == user_id)
+            select(Document).where(Document.id == document_id, personal_document_scope(user_id))
         )
         if not doc:
             log_access_denied(db, user_id, "DOCUMENT", document_id, reason="RESOURCE_UNAVAILABLE")
@@ -554,7 +554,7 @@ class SignatureService:
             select(Signature)
             .join(DocumentVersion, Signature.version_id == DocumentVersion.id)
             .join(Document, DocumentVersion.document_id == Document.id)
-            .where(Document.id == document_id, Document.owner_id == user_id,
+            .where(Document.id == document_id, personal_document_scope(user_id),
                    DocumentVersion.id == version_id)
         )
         if not sig:

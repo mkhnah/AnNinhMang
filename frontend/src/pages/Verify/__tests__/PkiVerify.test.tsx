@@ -100,4 +100,19 @@ describe('Signature package verification', () => {
         await act(async () => resolve(result));
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
+    it('renders group certificate name, group id and group link when verifying a group certificate', async () => {
+        mocks.verify.mockResolvedValue({
+            ...result,
+            user_id: null,
+            group_id: 'group-uuid-1',
+            group_name: 'Công ty ABC',
+            identity_assurance: 'GROUP_CREDENTIAL',
+            subject: 'CN=Công ty ABC',
+        });
+        render(<MemoryRouter><PkiVerify /></MemoryRouter>);
+        choose(file('group.pem', 'group-cert')); submit();
+        expect(await screen.findByText('Công ty ABC')).toBeInTheDocument();
+        expect(screen.getByText('Chủ thể nhóm')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Xem trang nhóm' })).toHaveAttribute('href', '/groups/group-uuid-1');
+    });
 });

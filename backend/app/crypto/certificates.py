@@ -116,24 +116,45 @@ def load_ca():
 
 
 def issue_leaf(ca, user_id, public_key, common_name=None):
+    return _issue_leaf(ca, public_key, common_name or f"DocSign account {user_id}", subject_uri(user_id))
+
+
+def group_subject_uri(group_id):
+    return 'https://docsign.invalid/groups/' + str(UUID(group_id))
+
+
+def issue_group_leaf(ca, group_id, public_key, group_name=None):
+    common_name = (group_name or '').strip()[:64] or f'DocSign group {group_id}'
+    return _issue_leaf(ca, public_key, common_name, group_subject_uri(group_id))
+
+
+def _issue_leaf(ca, public_key, common_name, identity_uri):
     if not isinstance(public_key, rsa.RSAPublicKey) or public_key.key_size != 3072 or public_key.public_numbers().e != 65537:
         raise ValueError("Expected RSA 3072/e65537")
     now = datetime.now(timezone.utc).replace(microsecond=0)
     validate_root(ca.certificate, settings.CA_TRUSTED_ROOT_SHA256, now)
     expires = min(now + timedelta(days=settings.CA_USER_CERT_VALIDITY_DAYS), ca.certificate.not_valid_after_utc)
-    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, common_name or f"DocSign account {user_id}")])
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, common_name)])
     return (x509.CertificateBuilder().subject_name(subject).issuer_name(ca.certificate.subject)
             .public_key(public_key).serial_number(x509.random_serial_number())
             .not_valid_before(now).not_valid_after(expires)
             .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
             .add_extension(x509.KeyUsage(True, False, False, False, False, False, False, False, False), critical=True)
-            .add_extension(x509.SubjectAlternativeName([x509.UniformResourceIdentifier(subject_uri(user_id))]), critical=False)
+            .add_extension(x509.SubjectAlternativeName([x509.UniformResourceIdentifier(identity_uri)]), critical=False)
             .add_extension(x509.SubjectKeyIdentifier.from_public_key(public_key), critical=False)
             .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca.certificate.public_key()), critical=False)
             .sign(ca.private_key, hashes.SHA256()))
 
 
 def validate_leaf(cert, root, pin, user_id, public_key, now=None):
+    _validate_leaf(cert, root, pin, subject_uri(user_id), public_key, now)
+
+
+def validate_group_leaf(cert, root, pin, group_id, public_key, now=None):
+    _validate_leaf(cert, root, pin, group_subject_uri(group_id), public_key, now)
+
+
+def _validate_leaf(cert, root, pin, identity_uri, public_key, now):
     now = now or datetime.now(timezone.utc)
     validate_root(root, pin, now)
     cert.verify_directly_issued_by(root)
@@ -155,7 +176,7 @@ def validate_leaf(cert, root, pin, user_id, public_key, now=None):
     if any(extension.oid not in allowed for extension in cert.extensions):
         raise ValueError("Unsupported certificate extension")
     uris = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-    if list(uris) != [x509.UniformResourceIdentifier(subject_uri(user_id))]:
+    if list(uris) != [x509.UniformResourceIdentifier(identity_uri)]:
         raise ValueError("Certificate subject mismatch")
     if public_der(cert.public_key()) != public_der(public_key):
         raise ValueError("Certificate key mismatch")

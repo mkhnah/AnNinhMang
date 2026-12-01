@@ -270,3 +270,66 @@ it('does not describe UNKNOWN evidence as CA trust or a hash mismatch', () => {
     expect(screen.getAllByText('UNKNOWN').length).toBeGreaterThanOrEqual(3);
     expect(screen.queryByText('TRUSTED_CA')).not.toBeInTheDocument();
 });
+
+it('renders pending and signed group verification evidence cleanly', () => {
+    const pending: VerificationResultResponse = {
+        ...mockVerifiedResult,
+        summary_status: 'UNVERIFIABLE',
+        signature_format: 'DETACHED_GROUP_JCS_V1',
+        results: { ...mockVerifiedResult.results, certificate_trust: 'UNKNOWN' },
+        group_verification: {
+            signing_status: 'PENDING_GROUP_SIGNATURE',
+            group_id: 'g1',
+            group_name: 'Công ty ABC',
+            upload_signature: { status: 'VALID', user_id: 'u1', user_name: 'Alice', key_status: 'ACTIVE' },
+            approval_signature: null,
+            group_signature_status: 'ABSENT',
+        },
+    };
+    const { rerender } = render(<VerificationResultPanel result={pending} documentTitle="HopDong.pdf" />);
+    expect(screen.getByText('Đã có chữ ký người tải · Chờ ký nhóm')).toBeInTheDocument();
+    expect(screen.getByText('Bằng chứng ký nhóm')).toBeInTheDocument();
+
+    const signed: VerificationResultResponse = {
+        ...mockVerifiedResult,
+        summary_status: 'VERIFIED',
+        signature_format: 'DETACHED_GROUP_JCS_V1',
+        results: { ...mockVerifiedResult.results, certificate_trust: 'TRUSTED_CA' },
+        group_verification: {
+            signing_status: 'SIGNED',
+            group_id: 'g1',
+            group_name: 'Công ty ABC',
+            upload_signature: { status: 'VALID', user_id: 'u1', user_name: 'Alice', key_status: 'ACTIVE' },
+            approval_signature: { status: 'VALID', user_id: 'u2', user_name: 'Bob', key_status: 'ACTIVE', grant_status: 'ACTIVE' },
+            group_signature_status: 'VALID',
+            signed_at: '2026-11-30T10:00:00Z',
+        },
+    };
+    rerender(<VerificationResultPanel result={signed} documentTitle="HopDong.pdf" />);
+    expect(screen.getByText('Chữ ký của Công ty ABC · Người thực hiện Bob · Người tải lên Alice')).toBeInTheDocument();
+
+    const directV2: VerificationResultResponse = {
+        ...mockVerifiedResult,
+        summary_status: 'VERIFIED',
+        signature_format: 'DETACHED_GROUP_JCS_V2',
+        results: { ...mockVerifiedResult.results, certificate_trust: 'TRUSTED_CA', identity_assurance: 'GROUP_CREDENTIAL' },
+        group_verification: {
+            signing_status: 'SIGNED',
+            group_id: 'g1',
+            group_name: 'Công ty ABC',
+            uploader_id: 'u1',
+            uploader_name: 'Alice',
+            actor_id: 'u2',
+            actor_name: 'Bob',
+            grant_id: 'grant-1',
+            grant_status: 'ACTIVE',
+            upload_signature: null,
+            approval_signature: null,
+            group_signature_status: 'VALID',
+            signed_at: '2026-11-30T10:05:00Z',
+        },
+    };
+    rerender(<VerificationResultPanel result={directV2} documentTitle="HopDong.pdf" />);
+    expect(screen.getByText('Chữ ký của Công ty ABC · Người thực hiện Bob · Người tải lên Alice')).toBeInTheDocument();
+    expect(screen.getByText(/Ký trực tiếp bằng khóa và chứng chỉ của nhóm/)).toBeInTheDocument();
+});

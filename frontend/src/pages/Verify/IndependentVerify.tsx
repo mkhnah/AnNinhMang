@@ -119,7 +119,7 @@ export const IndependentVerify: React.FC = () => {
     return <div className="verify-page">
       <VerificationTabs/>
       <header className="ui-page-header"><h1>Xác minh tài liệu PDF</h1><span className="certificate-icon"><FileCheck2 size={24}/></span></header>
-      <p className="mb-6 text-slate-600">Tải tài liệu PDF và file signature tương ứng để kiểm tra tính toàn vẹn của tài liệu và chữ ký.</p>
+      <p className="mb-6 text-slate-600">Tải tài liệu PDF và file signature tương ứng (gói chữ ký cá nhân hoặc gói chữ ký nhóm) để kiểm tra tính toàn vẹn của tài liệu và chữ ký.</p>
       {result?<div className="space-y-6"><div className="ui-card ui-card-body flex flex-wrap gap-4 items-center justify-between"><strong className="break-all">{verifiedFileName}</strong><button type="button" onClick={handleReset} className="ui-button"><RotateCcw size={16}/>Xác minh tài liệu khác</button></div><VerificationResultPanel result={result} documentTitle={verifiedFileName}/></div>:
       <form onSubmit={handleSubmit} className="ui-card ui-card-body verify-form">
         <section className="form-section"><div className="form-section-header"><h2>Tài liệu PDF</h2>{pdfFile&&<button type="button" className="text-sm text-sky-700" onClick={()=>{invalidate();setPdfFile(null);}}>Đổi tệp khác</button>}</div>

@@ -82,7 +82,21 @@ export const VerificationResultPanel: React.FC<VerificationResultPanelProps> = (
     };
 
     // Helper for summary status styling
+    const groupInfo = result.group_verification;
+    const isPendingGroup = groupInfo?.signing_status === 'PENDING_GROUP_SIGNATURE'
+        && results.document_integrity !== 'TAMPERED'
+        && results.cryptographic_validity === 'VALID'
+        && results.key_revocation_status !== 'REVOKED';
+
     const getSummaryConfig = () => {
+        if (isPendingGroup) {
+            return {
+                bg: 'bg-sky-50 border-sky-300 text-sky-900',
+                icon: <Clock className="w-8 h-8 text-sky-600 flex-shrink-0" />,
+                title: 'Đã có chữ ký người tải · Chờ ký nhóm',
+                desc: 'PDF khớp với chữ ký cá nhân của người tải lên và đang chờ thành viên được cấp quyền ký đại diện nhóm.',
+            };
+        }
         const effective = results.cryptographic_validity === 'INVALID' ? 'SIGNATURE_INVALID' : results.document_integrity === 'TAMPERED' ? 'INTEGRITY_COMPROMISED' : summary_status;
         switch (effective) {
             case 'VERIFIED':
@@ -160,6 +174,11 @@ export const VerificationResultPanel: React.FC<VerificationResultPanelProps> = (
                 {summary.icon}
                 <div className="flex-1 min-w-0">
                     <h3 className="text-lg font-bold">{summary.title}</h3>
+                    {groupInfo?.signing_status === 'SIGNED' && summary_status === 'VERIFIED' && (
+                        <p className="text-sm font-semibold mt-1 text-emerald-900">
+                            Chữ ký của {groupInfo.group_name || groupInfo.group_id} · Người thực hiện {groupInfo.actor_name || groupInfo.approval_signature?.user_name || groupInfo.approval_signature?.user_id || groupInfo.actor_id || 'Không rõ'} · Người tải lên {groupInfo.uploader_name || groupInfo.upload_signature?.user_name || groupInfo.upload_signature?.user_id || groupInfo.uploader_id || 'Không rõ'}
+                        </p>
+                    )}
 
                     {documentTitle && (
                         <p className="text-xs font-semibold mt-2 text-slate-600">
@@ -169,6 +188,56 @@ export const VerificationResultPanel: React.FC<VerificationResultPanelProps> = (
                 </div>
             </div>
 
+
+            {groupInfo && (
+                <section className="bg-white border rounded-xl p-5 space-y-4" aria-label="Bằng chứng ký nhóm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-semibold">Bằng chứng ký nhóm</h3>
+                        <span className={`ui-badge ${groupInfo.signing_status === 'SIGNED' ? 'ui-badge-success' : groupInfo.signing_status === 'PENDING_GROUP_SIGNATURE' ? 'ui-badge-primary' : 'ui-badge-danger'}`}>
+                            {groupInfo.signing_status === 'SIGNED' ? 'Đã ký đại diện nhóm' : groupInfo.signing_status === 'PENDING_GROUP_SIGNATURE' ? 'Chờ ký nhóm' : 'Bằng chứng không nhất quán'}
+                        </span>
+                    </div>
+                    <dl className="ui-data">
+                        <div><dt>Nhóm</dt><dd className="font-medium">{groupInfo.group_name || groupInfo.group_id}</dd></div>
+                        <div><dt>Mã nhóm</dt><dd><code className="font-mono text-xs">{groupInfo.group_id}</code></dd></div>
+                        {groupInfo.certificate_group_id && <div><dt>Nhóm trong chứng thư</dt><dd><code className="font-mono text-xs">{groupInfo.certificate_group_id}</code></dd></div>}
+                        {groupInfo.signed_at && <div><dt>Thời điểm nhóm ký</dt><dd>{new Date(groupInfo.signed_at).toLocaleString('vi-VN')}</dd></div>}
+                    </dl>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        <div className="rounded-lg border border-slate-200 p-3 space-y-1">
+                            <p className="font-semibold text-slate-800">1. Người tải lên</p>
+                            {groupInfo.upload_signature ? <>
+                                <p>Trạng thái: <span className="font-semibold">{pkiLabels[groupInfo.upload_signature.status] || groupInfo.upload_signature.status}</span></p>
+                                <p>Người tải: <span className="font-medium">{groupInfo.upload_signature.user_name || groupInfo.upload_signature.user_id}</span></p>
+                                <p>Khóa: <span>{pkiLabels[groupInfo.upload_signature.key_status || 'UNKNOWN'] || groupInfo.upload_signature.key_status}</span></p>
+                                {groupInfo.upload_signature.key_fingerprint && <p className="font-mono break-all text-[11px] text-slate-500">{groupInfo.upload_signature.key_fingerprint.slice(0, 24)}…</p>}
+                            </> : <>
+                                <p>Người tải: <span className="font-medium">{groupInfo.uploader_name || groupInfo.uploader_id || 'Không rõ'}</span></p>
+                                <p className="text-slate-500">Tải lên trực tiếp vào nhóm (không yêu cầu khóa cá nhân).</p>
+                            </>}
+                        </div>
+                        <div className="rounded-lg border border-slate-200 p-3 space-y-1">
+                            <p className="font-semibold text-slate-800">2. Người thực hiện ký</p>
+                            {groupInfo.approval_signature ? <>
+                                <p>Trạng thái: <span className="font-semibold">{pkiLabels[groupInfo.approval_signature.status] || groupInfo.approval_signature.status}</span></p>
+                                <p>Người ký: <span className="font-medium">{groupInfo.approval_signature.user_name || groupInfo.approval_signature.user_id}</span></p>
+                                <p>Khóa: <span>{pkiLabels[groupInfo.approval_signature.key_status || 'UNKNOWN'] || groupInfo.approval_signature.key_status}</span></p>
+                                {groupInfo.approval_signature.grant_status && <p>Quyền ký tại nhóm: <span>{pkiLabels[groupInfo.approval_signature.grant_status] || groupInfo.approval_signature.grant_status}</span></p>}
+                            </> : (groupInfo.actor_id || groupInfo.actor_name) ? <>
+                                <p>Người ký: <span className="font-medium">{groupInfo.actor_name || groupInfo.actor_id}</span></p>
+                                {groupInfo.grant_status && <p>Quyền ký tại nhóm: <span>{pkiLabels[groupInfo.grant_status] || groupInfo.grant_status}</span></p>}
+                                <p className="text-slate-500">Ký trực tiếp bằng khóa và chứng chỉ của nhóm.</p>
+                            </> : <p className="text-slate-500">Chưa có xác nhận người thực hiện (đang chờ ký nhóm).</p>}
+                        </div>
+                        <div className="rounded-lg border border-slate-200 p-3 space-y-1">
+                            <p className="font-semibold text-slate-800">3. Chữ ký & Chứng thư nhóm</p>
+                            <p>Trạng thái: <span className="font-semibold">{pkiLabels[groupInfo.group_signature_status] || groupInfo.group_signature_status}</span></p>
+                            {groupInfo.certificate_sha256 ? <p className="font-mono break-all text-[11px] text-slate-500">{groupInfo.certificate_sha256.slice(0, 24)}…</p> : <p className="text-slate-500">Chưa phát hành chữ ký nhóm.</p>}
+                            {groupInfo.certificate_subject && <p className="text-slate-600 break-all">{groupInfo.certificate_subject}</p>}
+                        </div>
+                    </div>
+                </section>
+            )}
 
             {results.certificate_binding && <section className="bg-white border rounded-xl p-5 space-y-3" aria-label="Chứng chỉ và danh tính">
                 <h3 className="font-semibold">Chứng chỉ và danh tính</h3>

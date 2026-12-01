@@ -1,7 +1,8 @@
 import { validateSignedManifest } from './manifestBinding';
 import { SignedManifest } from '../types/signature';
 import { canonicalizeManifest } from './manifestCanonicalizer';
-import { arrayBufferToBase64, base64ToArrayBuffer, toCryptoBytes } from './spki';
+import type { StoredKeyRecord } from './keyStorage';
+import { arrayBufferToBase64, base64ToArrayBuffer, computeFingerprint, exportSpkiDer, toCryptoBytes } from './spki';
 
 /**
  * Client-Side RSA-PSS Signing Engine.
@@ -26,7 +27,10 @@ export async function signManifest(
         throw new Error(`Thuật toán '${manifest.algorithm}' không được hỗ trợ trong phiên bản hiện tại.`);
     }
 
-    // 2. Validate private key properties
+    return signRsaPss(canonicalizeManifest(manifest), privateKey);
+}
+
+export async function signRsaPss(canonicalBytes: Uint8Array, privateKey: CryptoKey): Promise<string> {
     if (privateKey.type !== 'private') {
         throw new Error('Khóa cung cấp không phải là Private Key.');
     }
@@ -44,10 +48,6 @@ export async function signManifest(
         throw new Error('Thuật toán băm của khóa không phải SHA-256.');
     }
 
-    // 3. RFC 8785 JCS Canonicalization
-    const canonicalBytes = canonicalizeManifest(manifest);
-
-    // 4. Cryptographic RSA-PSS signature with salt length 32 bytes (256 bits)
     const signatureBuffer = await window.crypto.subtle.sign(
         {
             name: 'RSA-PSS',
@@ -57,8 +57,23 @@ export async function signManifest(
         toCryptoBytes(canonicalBytes)
     );
 
-    // 5. Export as Base64 string
     return arrayBufferToBase64(new Uint8Array(signatureBuffer));
+}
+
+export async function signBoundManifest(payload: Record<string, unknown>, expectedHash: string,
+    expectedFingerprint: string, record: StoredKeyRecord): Promise<string> {
+    const bytes = canonicalizeManifest(payload);
+    const [fingerprint, manifestHash] = await Promise.all([
+        exportSpkiDer(record.publicKey).then(computeFingerprint), computeFingerprint(bytes),
+    ]);
+    if (fingerprint !== expectedFingerprint || manifestHash !== expectedHash) {
+        throw new Error('Khóa công khai hoặc dữ liệu ký không khớp với yêu cầu.');
+    }
+    const signature = await signRsaPss(bytes, record.privateKey);
+    const valid = await window.crypto.subtle.verify({ name: 'RSA-PSS', saltLength: 32 }, record.publicKey,
+        toCryptoBytes(base64ToArrayBuffer(signature)), toCryptoBytes(bytes));
+    if (!valid) throw new Error('Khóa cá nhân không khớp với khóa công khai đã đăng ký.');
+    return signature;
 }
 
 /**

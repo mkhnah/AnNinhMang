@@ -21,6 +21,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 interface PDFViewerProps {
     documentId: string;
     versionId: string;
+    downloadPath?: string;
     onLoadSuccess?: (numPages: number) => void;
     onError?: (error: string) => void;
     onVerified?: (hash: string) => void;
@@ -29,6 +30,7 @@ interface PDFViewerProps {
 export const PDFViewer: React.FC<PDFViewerProps> = ({
     documentId,
     versionId,
+    downloadPath = `/documents/${documentId}/versions/${versionId}/download`,
     onLoadSuccess,
     onError,
     onVerified,
@@ -38,7 +40,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
     const callbacks = useRef({ onLoadSuccess, onError, onVerified });
     callbacks.current = { onLoadSuccess, onError, onVerified };
     const [loaded, setLoaded] = useState<{ doc: pdfjsLib.PDFDocumentProxy; hash: string; identity: string } | null>(null);
-    const identity = `${documentId}/${versionId}`;
+    const identity = downloadPath;
     const [numPages, setNumPages] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [scale, setScale] = useState(1);
@@ -56,7 +58,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
         void (async () => {
             try {
                 const response = await api.get<ArrayBuffer>(
-                    `/documents/${documentId}/versions/${versionId}/download`,
+                    downloadPath,
                     { responseType: 'arraybuffer', signal: controller.signal }
                 );
                 if (!active) return;
@@ -91,7 +93,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
             // PDFDocumentLoadingTask.destroy destroys transport, PDF document and its owned worker.
             if (task) void task.destroy().catch(() => undefined);
         };
-    }, [documentId, versionId, identity]);
+    }, [downloadPath, identity]);
 
     useEffect(() => {
         if (!loaded || loaded.identity !== identity || !canvasRef.current) return;

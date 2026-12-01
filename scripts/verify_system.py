@@ -80,7 +80,10 @@ def main():
 
         with engine.connect() as conn:
             alembic_rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-            rev_ok = alembic_rev in ["a4f000000004", "a5f000000005", "a6f000000006", "b0f000000010", "b1f000000011", "b2f000000012"]
+            rev_ok = alembic_rev in {
+                "a4f000000004", "a5f000000005", "a6f000000006", "b0f000000010",
+                "b1f000000011", "b2f000000012", "b3f000000013", "b4f000000014", "b5f000000015",
+            }
             print_step("Alembic", "Migration Version ở Head", rev_ok, f"Current: {alembic_rev}")
 
             # Trigger check

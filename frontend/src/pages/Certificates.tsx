@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, RefreshCw, Download, ShieldCheck, KeyRound, FileBadge, ChevronLeft, ChevronRight, Send } from 'lucide-react';
+import { BadgeCheck, Building2, RefreshCw, Download, ShieldCheck, KeyRound, FileBadge, ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import { pkiApi } from '../api/pki';
 import { keysApi } from '../api/keys';
-import { Authority, CertificateDto, IdentityReview, PkiResult } from '../types/pki';
+import { Authority, CertificateDto, GroupCredentialDto, IdentityReview, PkiResult } from '../types/pki';
 import { PublicKeyDto } from '../types/key';
 import { useAuth } from '../context/AuthContext';
 import { getKeyFromKeystore } from '../crypto/keyStorage';
@@ -25,6 +25,7 @@ type CertificateAttempt = {path:string; body:unknown};
 export function Certificates({admin = false}: {admin?: boolean}) {
     const {user} = useAuth();
     const [certificates, setCertificates] = useState<CertificateDto[]>([]);
+    const [groupCertificates, setGroupCertificates] = useState<GroupCredentialDto[]>([]);
     const [keys, setKeys] = useState<PublicKeyDto[]>([]);
     const [reviews, setReviews] = useState<IdentityReview[]>([]);
     const [authorities, setAuthorities] = useState<Authority[]>([]);
@@ -47,13 +48,15 @@ export function Certificates({admin = false}: {admin?: boolean}) {
     const generation = useRef(0);
     const load = useCallback(async () => {
         const id = ++generation.current;
-        const [page, accountKeys, identityReviews, roots, ready] = await Promise.all([
-            pkiApi.certificates(admin, offset, filter), admin ? Promise.resolve([]) : keysApi.listMyKeys(),
+        const [page, groupCerts, accountKeys, identityReviews, roots, ready] = await Promise.all([
+            pkiApi.certificates(admin, offset, filter),
+            pkiApi.groupCertificates(admin).catch(() => []),
+            admin ? Promise.resolve([]) : keysApi.listMyKeys(),
             pkiApi.reviews(admin, reviewOffset), admin ? pkiApi.authorities() : Promise.resolve([]),
             admin ? pkiApi.readiness().catch(() => ({ready:false, enabled:true, code:'CA_CONFIGURATION_UNAVAILABLE', subject:''})) : Promise.resolve(null),
         ]);
         if (!mounted.current || generation.current !== id) return;
-        setCertificates(page.items); setTotal(page.total); setKeys(accountKeys); setReviews(identityReviews); setAuthorities(roots);
+        setCertificates(page.items); setGroupCertificates(groupCerts); setTotal(page.total); setKeys(accountKeys); setReviews(identityReviews); setAuthorities(roots);
         if (ready) setReadiness(ready.ready ? `CA sẵn sàng` : `CA chưa sẵn sàng: ${ready.code}`);
     }, [admin, offset, filter, reviewOffset, user?.id]);
     useEffect(() => {
@@ -150,6 +153,20 @@ export function Certificates({admin = false}: {admin?: boolean}) {
             </article>)}</div>
             {total>20&&<div className="ui-pagination"><button aria-label="Trang trước" disabled={busy||offset===0} className={button} onClick={()=>setOffset(Math.max(0,offset-20))}><ChevronLeft size={16}/></button><span>Trang {offset/20+1}</span><button aria-label="Trang sau" disabled={busy||offset+20>=total} className={button} onClick={()=>setOffset(offset+20)}><ChevronRight size={16}/></button></div>}
             {!admin&&keys.filter(key=>key.status==='ACTIVE'&&!key.current_certificate_id).map(key=><div key={key.id} className="ui-card ui-card-body mt-5 flex flex-wrap gap-4 items-center justify-between"><span className="text-sm">Khóa {key.fingerprint.slice(0,16)}…</span><button className="ui-button ui-button-primary" disabled={busy} onClick={()=>{void issue(key.id);}}>Cấp chứng chỉ bằng PoP</button></div>)}
+            {groupCertificates.length > 0 && <div className="mt-6 space-y-4">
+              <div className="flex items-center gap-2"><Building2 size={20} className="text-indigo-600"/><h2 className="text-lg font-semibold">Chứng chỉ nhóm / Công ty <span className="ui-badge ml-2">{groupCertificates.length}</span></h2></div>
+              <div className="certificate-list">
+                {groupCertificates.map(gcert => <article key={gcert.id} className="ui-card ui-card-body">
+                  <div className="certificate-card-head"><span className="certificate-icon"><Building2 size={22}/></span><div className="min-w-0 flex-1"><h3 className="certificate-title">{gcert.group_name}</h3><div className="flex flex-wrap gap-2 mt-2"><span className={'ui-badge '+(gcert.retired_at ? 'ui-badge-warning' : 'ui-badge-success')}>{gcert.retired_at ? 'Đã ngừng sử dụng' : 'Đang hoạt động'}</span><span className="ui-badge ui-badge-primary">Chứng chỉ nhóm (CA nội bộ)</span></div></div></div>
+                  <dl className="ui-data"><div><dt>Ngày cấp</dt><dd>{date(gcert.created_at)}</dd></div><div><dt>Ngày hết hạn</dt><dd>{date(gcert.not_after)}</dd></div></dl>
+                  <details className="certificate-details mt-5"><summary>Thông tin chứng chỉ</summary><dl className="ui-data mt-4"><div className="full-width"><dt>Mã nhóm</dt><dd><code className="ui-code">{gcert.group_id}</code></dd></div><div className="full-width"><dt>Fingerprint SHA-256</dt><dd><code className="ui-code">{gcert.certificate_sha256}</code></dd></div></dl></details>
+                  <div className="certificate-card-actions">
+                    <button className={button} disabled={busy} onClick={()=>{savePem(gcert.certificate_pem, `group-${gcert.group_id}.pem`);}}><Download size={15}/>Tải PEM</button>
+                    <Link className={button} to={`/groups/${gcert.group_id}`}>Mở nhóm</Link>
+                  </div>
+                </article>)}
+              </div>
+            </div>}
           </section>
           <aside className="ui-card"><div className="ui-card-heading"><h2>{admin?'Xét duyệt danh tính':'Xác minh danh tính'}</h2><ShieldCheck size={20} className="text-sky-600"/></div><div className="ui-card-body">
             {!admin&&<form className="grid gap-5 mb-6" onSubmit={e=>{e.preventDefault();void act(async()=>{await pkiApi.requestReview(fullName,reference);if(mounted.current){setFullName('');setReference('');setNotice('Đã gửi yêu cầu xác minh danh tính');}});}}>

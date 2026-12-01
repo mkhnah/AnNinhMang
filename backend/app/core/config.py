@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     CA_ADDITIONAL_TRUSTED_ROOT_SHA256: str = ""
     CA_USER_CERT_VALIDITY_DAYS: int = Field(365, ge=1, le=3650)
     PKI_CERTIFICATES_PER_DAY: int = Field(60, ge=1, le=1000)
+    GROUP_SIGNING_KEY_SECRET: SecretStr | None = None
 
     TSA_ENABLED: bool = False
     TSA_OPENSSL_BINARY: str = 'openssl'

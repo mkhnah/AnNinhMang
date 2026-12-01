@@ -9,6 +9,7 @@ from backend.app.models.enums import KeyStatus
 from backend.app.models.key import PublicKey
 from backend.app.models.verification import VerificationEvent
 from backend.app.models.certificate import Certificate, CertificateAuthority, IdentityReview
+from backend.app.models.group_signature import GroupSigningKey
 from backend.app.schemas.verify import VerificationSummaryStatus
 from backend.app.services.audit_service import begin_read_snapshot
 
@@ -99,11 +100,19 @@ def dashboard_stats(db):
         row = by_day.get(day, {})
         days.append({"date": day, "verified": row.get("verified", 0), "unsuccessful": row.get("unsuccessful", 0)})
     alerts, alert_total = security_alerts(db, now)
+    personal_certs = db.scalar(select(func.count()).select_from(Certificate)) or 0
+    group_certs = db.scalar(select(func.count()).select_from(GroupSigningKey)) or 0
+    personal_expiring = db.scalar(select(func.count()).select_from(Certificate).where(
+        Certificate.revoked_at.is_(None), Certificate.not_after > now, Certificate.not_after <= now + timedelta(days=30),
+    )) or 0
+    group_expiring = db.scalar(select(func.count()).select_from(GroupSigningKey).where(
+        GroupSigningKey.retired_at.is_(None), GroupSigningKey.not_after > now, GroupSigningKey.not_after <= now + timedelta(days=30),
+    )) or 0
     pki_counts = {
-        'certificates': db.scalar(select(func.count()).select_from(Certificate)),
+        'certificates': personal_certs + group_certs,
+        'group_certificates': db.scalar(select(func.count()).select_from(GroupSigningKey).where(GroupSigningKey.retired_at.is_(None))) or 0,
         'revoked': db.scalar(select(func.count()).select_from(Certificate).where(Certificate.revoked_at.is_not(None))),
-        'expiring': db.scalar(select(func.count()).select_from(Certificate).where(Certificate.revoked_at.is_(None),
-            Certificate.not_after > now, Certificate.not_after <= now + timedelta(days=30))),
+        'expiring': personal_expiring + group_expiring,
         'pending_reviews': db.scalar(select(func.count()).select_from(IdentityReview).where(IdentityReview.status == 'PENDING')),
         'untrusted_authorities': db.scalar(select(func.count()).select_from(CertificateAuthority).where(CertificateAuthority.trust_status != 'TRUSTED')),
     }
@@ -124,7 +133,10 @@ def dashboard_stats(db):
         "total_documents": db.scalar(select(func.count()).select_from(Document)),
         "total_versions": db.scalar(select(func.count()).select_from(DocumentVersion)),
         "signed_versions": db.scalar(select(func.count()).select_from(DocumentVersion).where(DocumentVersion.state == VersionState.SIGNED)),
-        "active_keys": db.scalar(select(func.count()).select_from(PublicKey).where(PublicKey.status == KeyStatus.ACTIVE, PublicKey.revoked_at.is_(None))),
+        "active_keys": (
+            (db.scalar(select(func.count()).select_from(PublicKey).where(PublicKey.status == KeyStatus.ACTIVE, PublicKey.revoked_at.is_(None))) or 0)
+            + (db.scalar(select(func.count()).select_from(GroupSigningKey).where(GroupSigningKey.retired_at.is_(None))) or 0)
+        ),
         "verification_since": since,
         "verification_total": total,
         "verification_success_rate": round(verified * 100 / total, 2) if total else None,
