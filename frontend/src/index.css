@@ -35,7 +35,7 @@
     outline: 3px solid #b7c6ff;
     outline-offset: 3px;
   }
-  :where(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select) {
+  input:where(:not([type=checkbox]):not([type=radio]):not([type=file])),textarea,select {
     border: 1px solid #dce2ed;
     border-radius: 10px;
     background: #fff;
